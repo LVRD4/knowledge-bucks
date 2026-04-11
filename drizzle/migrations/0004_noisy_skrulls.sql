@@ -1,0 +1,1 @@
+ALTER TABLE "curriculum_lessons" ALTER COLUMN "reward_kbucks_bonus_rules" SET DEFAULT '[]'::jsonb;
