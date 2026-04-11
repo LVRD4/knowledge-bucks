@@ -1,15 +1,18 @@
 "use client";
 
 import { CheckCircle, Target, TrendingUp } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/kb/button";
 
-export function AssessmentResultsScreen() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+type AssessmentResultsScreenProps = {
+  score?: number;
+  total?: number;
+};
 
-  const total = Number(searchParams.get("total") ?? 5);
-  const rawScore = Number(searchParams.get("score") ?? 0);
+export function AssessmentResultsScreen({ score: inputScore = 0, total: inputTotal = 5 }: AssessmentResultsScreenProps) {
+  const router = useRouter();
+  const total = Number.isFinite(inputTotal) && inputTotal > 0 ? inputTotal : 5;
+  const rawScore = Number.isFinite(inputScore) ? inputScore : 0;
   const score = Number.isFinite(rawScore) ? Math.max(0, Math.min(rawScore, total)) : 0;
   const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
 
