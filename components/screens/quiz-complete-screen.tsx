@@ -1,13 +1,16 @@
 "use client";
 
 import { Coins, Trophy } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/kb/button";
 
-export function QuizCompleteScreen() {
+type QuizCompleteScreenProps = {
+  kbucks?: number;
+};
+
+export function QuizCompleteScreen({ kbucks: inputKbucks = 30 }: QuizCompleteScreenProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const kbucks = Number(searchParams.get("kbucks") ?? 30);
+  const kbucks = Number.isFinite(inputKbucks) ? inputKbucks : 30;
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6 pb-24 lg:pb-6">
