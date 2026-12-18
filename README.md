@@ -1,10 +1,15 @@
 # Knowledge Bucks
 
-Knowledge Bucks is a parent-managed financial literacy app.  
-Parents authenticate with Supabase, create child profiles, manage rewards, and review reward requests.
+A financial literacy app for kids, managed by parents. Kids work through money lessons and quizzes to earn K-Bucks, a practice currency, and spend them on real rewards their parents set up and approve.
+
+## Features
+- **Curriculum:** 5 levels, 20 lessons, and 141 questions, with a capstone quiz closing each level
+- **Kid experience:** learning roadmap, lessons, quizzes, a K-Bucks wallet, and reward requests
+- **Parent dashboard:** child profiles, rewards, approval of reward requests, and progress insights
+- **Security:** Supabase Auth with Postgres row-level security, so each parent sees only their own family's data
 
 ## Stack
-- Next.js App Router (`next@16`)
+- Next.js App Router (`next@16`), TypeScript
 - Supabase Auth + Postgres
 - Drizzle ORM + Drizzle Kit migrations
 
