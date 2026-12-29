@@ -1,0 +1,28 @@
+import { defineConfig } from "@playwright/test";
+
+const port = 3100;
+
+export default defineConfig({
+  testDir: "tests/browser",
+  outputDir: "test-results",
+  timeout: 120_000,
+  forbidOnly: !!process.env.CI,
+  reporter: "list",
+  use: {
+    baseURL: `http://localhost:${port}`,
+    // The Chrome already on the machine, so there is nothing extra to download.
+    channel: "chrome",
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    screenshot: "only-on-failure",
+    trace: "retain-on-failure",
+    // Draws 3D in software where there is no graphics card.
+    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+  },
+  webServer: {
+    command: `npm run build && npx next start -p ${port}`,
+    url: `http://localhost:${port}/play`,
+    timeout: 180_000,
+  },
+});
