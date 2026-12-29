@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { keepForOffline, pageScripts } from "./offline";
 
 /**
  * Loads the game once the page is on screen. The game touches the canvas as soon
@@ -8,7 +9,10 @@ import { useEffect } from "react";
  */
 export function StartGame() {
   useEffect(() => {
-    import("@/packages/game/js/main.js").catch((error) => {
+    const scripts = pageScripts();
+    const started = import("@/packages/game/js/main.js");
+    started.then(() => keepForOffline(scripts)).catch(console.warn);
+    started.catch((error) => {
       console.error(error);
       const status = document.getElementById("goal");
       if (status?.textContent === "Loading the island") {

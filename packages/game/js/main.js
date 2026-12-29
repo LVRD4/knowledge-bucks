@@ -180,7 +180,10 @@ const goalText=()=>{if(hold)return'Drag the item, turn it, then place it.';if(G.
 /* ---------- Interface ---------- */
 const lab={};for(const[k,n]of[['home','Home'],['depot','Parcel depot'],['store','Furniture store'],['garden','Garden'],['pier','Fishing pier'],['stand','Market stand'],['bank','Bank'],['invest','Investment office'],['drop','Deliver here']]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const t=k==='drop'?doorOf(U.parcel):SPOTS[k];route(t.x,t.z)};$('labels').append(b);lab[k]=b}lab.drop.className='go';
 const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
-function ui(){const god=U.view==='god',due=billsDue(G,content),cost=goalCost(G,content);
+// Labels stay between the bars at the top and bottom, wherever the notch pushes them.
+let topEdge=150,footEdge=90;
+function ui(){topEdge=$('top').getBoundingClientRect().bottom+15;if(!$('foot').hidden)footEdge=innerHeight-$('foot').getBoundingClientRect().top+20;
+  const god=U.view==='god',due=billsDue(G,content),cost=goalCost(G,content);
   put('mcash',usd(G.cash));put('mbills',usd(G.jars.bills));put('mgoal',usd(G.jars.goal));put('msafe',usd(G.jars.safety));$('pbills').style.width=min(100,G.jars.bills/due*100)+'%';$('pgoal').style.width=(cost?min(100,G.jars.goal/cost*100):100)+'%';
   $('money').setAttribute('aria-label',`Open money jars. Spending ${usd(G.cash)}. Bills ${usd(G.jars.bills)} of ${usd(due)}. Goal ${usd(G.jars.goal)} of ${usd(cost)}. Safety ${usd(G.jars.safety)}.`);
   put('goal',goalText());put('end',`End month ${G.month}`);$('end').classList.toggle('hot',!G.shiftsLeft&&!G.event);
@@ -235,7 +238,7 @@ const render=()=>{const dpr=min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.cli
   if(path.length&&U.view==='god'){glow(.8);path.forEach((p,i)=>i%2||box(p.x,.08,p.z,.35,.04,.35,'#ffffff'));glow(0)}
   upload(live,LIVE);draw([still,live],CAM.m,w,h);
   // `keep` holds a label at the edge of the screen instead of hiding it there.
-  const spot=(b,x,y,z,on,keep)=>{const p=on?project(x,y,z):null;if(p&&keep)p[0]=clamp(p[0],61,W-61);const ok=p&&p[0]>60&&p[0]<W-60&&p[1]>150&&p[1]<H-90;b.style.visibility=ok?'visible':'hidden';if(ok)b.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`};
+  const spot=(b,x,y,z,on,keep)=>{const p=on?project(x,y,z):null;if(p&&keep)p[0]=clamp(p[0],61,W-61);const ok=p&&p[0]>60&&p[0]<W-60&&p[1]>topEdge&&p[1]<H-footEdge;b.style.visibility=ok?'visible':'hidden';if(ok)b.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`};
   for(const k in SPOTS){const s=SPOTS[k];spot(lab[k],s.x,s.ly,s.lz,!hold&&!(k==='home'&&(inHome()||(U.view==='god'&&zoom<.7))))}
   const d=U.parcel>=0?doorOf(U.parcel):SPOTS.home;spot(lab.drop,d.x,4.9,d.z,U.parcel>=0&&!hold,U.view==='god')};
 let last=0,acc=0,run=true;const frame=t=>{if(!run)return;const dt=min(.05,(t-last)/1000||.016);last=t;update(dt);render();acc+=dt;if(acc>.12){acc=0;ui()}requestAnimationFrame(frame)};

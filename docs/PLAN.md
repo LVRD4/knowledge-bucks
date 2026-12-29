@@ -29,19 +29,21 @@ A game children want to play without being told to, that parents trust, and that
 - Garden, market stand with regular customers, friendships with three neighbors
 - Bank (month 2), taxes (month 4), insurance, bonds and a fund (month 5), single companies (month 7)
 - Runs as a Next.js app. The font is served from our own site, so the game makes no outside calls
-- A browser test that plays month 1 at phone width
+- Can be put on a phone's home screen, opens full screen and plays offline. Buttons keep clear of the notch and home bar
+- Browser tests that play month 1 at phone width and open the game offline
 - From the first version, waiting to be replaced: the parent portal, its API routes and its tables. They still use the old K-Bucks points and are not linked from the game
 - Notebook with ten money skills, "try this month again", saves on the device
 
 ## Not tested yet
 
-- Any real phone: smoothness, joystick, belt speed, reeling
+- Any real phone: smoothness, joystick, belt speed, reeling, adding to the home screen
+- A phone held sideways works, but the bars cover much of the town
 - Any child. Before adding much more, watch five children aged 10 to 12 play. Go on if three ask for another month.
 - Months 2 and later in a browser. The automated playthrough covers month 1 only.
 
 ## Next
 
-The build order in `ARCHITECTURE.md` comes first: Vercel preview, installable web app, phone and child testing, then Supabase and the parent portal. After that, or alongside it, new things to play:
+The build order in `ARCHITECTURE.md` comes first: phone and child testing, then Supabase and the parent portal. After that, or alongside it, new things to play:
 
 1. Fix what phone testing finds.
 2. Credit and loans: a cart loan, a credit card and a trust score that rises with on-time payments.

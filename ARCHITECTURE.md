@@ -64,6 +64,10 @@ Next.js needs a static export for Capacitor, and a static export cannot run serv
 - Fonts and files are bundled, so the game opens offline.
 - The mobile build exports only the game, not the parent page or the API.
 
+## Opening offline
+
+`public/sw.js` keeps one complete copy of the game: the `/play` page and the built files it loaded. With a connection, players always get the newest version, and its copy replaces the old one. Without one, or after four seconds of waiting, the kept copy opens. It covers `/play` only, never the parent page or the API, and holds nothing about the player.
+
 ## Saving online
 
 1. Each accepted command goes into a queue on the device with a sequence number.
@@ -110,9 +114,9 @@ The first version's tables are dropped, not converted, together with their API r
 
 ## Build order
 
-1. **Next.js shell.** Move the game into `packages/game`, load it at `/play`, deploy a preview to Vercel. Done when the 30 tests pass and month 1 plays at phone width. *Built. The Vercel preview is still to do.*
+1. **Next.js shell.** Move the game into `packages/game`, load it at `/play`, deploy a preview to Vercel. Done when the 30 tests pass and month 1 plays at phone width. *Done, and live on Vercel.*
 2. **Browser test.** One automated run through month 1 at 390 px. Run it on every change. *Done: `npm run test:browser`, and on every pull request.*
-3. **Installable web app.** Icon, full screen, opens offline.
+3. **Installable web app.** Icon, full screen, opens offline. *Built: `app/manifest.ts` and `public/sw.js`. Still to try on real phones.*
 4. **Phone and child testing**, as guests.
 5. **Supabase, on test data.** Tables, access rules, sign-in, sync. Done when a test proves one family cannot read another's data, and sending a batch twice changes nothing.
 6. **Parent page.** Consent, progress, one family goal, export, delete.

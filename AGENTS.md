@@ -26,6 +26,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Read settings through `getEnv()` and the database through `getDb()`, inside a function, never at the top of a file. A build must pass with no settings.
 - `app/(game)` and `app/(parents)` have separate root layouts, so moving between them reloads the page. The game relies on that, because its code runs once per page load.
 - `packages/game` never imports Next.js or React. `/play` never needs the server to draw it: no server actions, cookies or server data.
+- `public/sw.js` keeps only `/play` and its built files. Never let it touch the parent pages, the API or anything about a player. After changing it, check that a new version still replaces the old one.
 - Table changes go in `lib/db/schema.ts`, then `npm run db:generate`. Never edit a migration that has already run.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
