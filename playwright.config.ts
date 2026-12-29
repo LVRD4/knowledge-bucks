@@ -5,7 +5,8 @@ const port = 3100;
 export default defineConfig({
   testDir: "tests/browser",
   outputDir: "test-results",
-  timeout: 120_000,
+  // GitHub draws the 3D without a graphics card, so each tap there takes about two seconds.
+  timeout: 300_000,
   forbidOnly: !!process.env.CI,
   reporter: "list",
   use: {

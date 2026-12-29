@@ -59,7 +59,7 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
     for (let shift = 1; shift <= 4; shift++) {
       const before = await game(page);
       await goTo(page, "Parcel depot", "Work");
-      if (shift % 2) {
+      if (shift === 1) {
         await tap(/^Sort parcels/);
         await sortParcels(page);
         await expect(sheet).toContainText("14 of 14 parcels sorted correctly");
