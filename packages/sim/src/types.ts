@@ -1,0 +1,154 @@
+export type SkillId = "needs" | "saving" | "value" | "budget" | "surprise" | "bank" | "tax" | "invest" | "risk" | "business";
+export type JarId = "bills" | "goal" | "safety";
+
+export interface Item { name: string; price: number; w: number; d: number; flat?: boolean; sold?: boolean }
+export interface Goal { name: string; items: string[] }
+
+export interface Charge { id: string; label: string; amount: number; months: number; startsIn: number; canCancel: boolean }
+export interface Later { inMonths: number; chance: number; amount: number; text: string; elseText: string }
+
+export interface Effect {
+  /** Money in or out right now. If there is not enough spending money, the rest joins this month's bills. */
+  cash?: number;
+  /** Money put straight into a jar, such as a gift the player chose to save. */
+  jar?: { id: JarId; amount: number };
+  /** A one-time cost added to this month's bills. */
+  /** Set `insurable` for accidents that insurance covers. */
+  bill?: { label: string; amount: number; insurable?: boolean };
+  charge?: Charge;
+  item?: string;
+  /** A town building paid for by taxes. */
+  town?: string;
+  /** Extra customers at the next market day. */
+  customers?: number;
+  later?: Later;
+}
+export interface Choice { id: string; label: string; result: string; effect?: Effect; good?: boolean }
+export interface EventCard {
+  speaker: string; title: string; text: string; skill?: SkillId;
+  fromMonth: number; onlyMonth?: number; unlessHas?: string; choices: Choice[];
+}
+/** rate is percent per game month. The fee is waived when savings reach freeAt. */
+export interface Bank { name: string; rate: number; fee: number; freeAt: number; about: string }
+export interface Company { name: string; about: string; start: number }
+/** One bed gives `yield` pieces after `months`. `fair` is the usual price. `risk` is the chance each month of losing half. */
+export interface Crop { name: string; seed: number; months: number; yield: number; fair: number; most: number; risk: number; keeps: boolean; harm: string }
+/** weight is how often it bites, next to the others. Junk does not count for the fish book. */
+export interface Fish { name: string; value: number; weight: number; junk?: boolean }
+export type JobId = "delivery" | "sort" | "checkout";
+export interface Friend { likes: string; gift: string }
+export interface Bed { crop: string; left: number; hurt: boolean }
+/** One customer: what they wanted, the most they would pay, and what happened. */
+export interface Visit { crop: string; max: number; n: number; why: "bought" | "price" | "gone" }
+export interface Market { visits: Visit[]; revenue: number; seeds: number; booth: number; flyers: number; profit: number; regulars: number }
+export interface Content {
+  crops: Record<string, Crop>;
+  fish: Record<string, Fish>;
+  /** The present for filling the fish book. */
+  fishPrize: string;
+  friends: Record<string, Friend>;
+  banks: Record<string, Bank>;
+  companies: Record<string, Company>;
+  items: Record<string, Item>;
+  goals: Record<string, Goal>;
+  events: Record<string, EventCard>;
+  bills: { label: string; amount: number }[];
+}
+
+export interface Placed { item: string; x: number; z: number; r: number }
+export interface Evidence { skill: SkillId; situation: string; good: boolean; month: number }
+export interface BillLine { label: string; amount: number }
+export interface Report {
+  month: number; earned: number; spent: number; bills: number; short: number;
+  safetyUsed: number; goalUsed: number; interest: number; fee: number; bondPay: number; taxPaid: number; worth: number; news: string[]; total: number;
+}
+
+export interface GameState {
+  v: 5;
+  rng: number;
+  month: number;
+  cash: number;
+  jars: Record<JarId, number>;
+  shiftsLeft: number;
+  owed: number;
+  extras: BillLine[];
+  charges: Charge[];
+  later: Later[];
+  event: string | null;
+  seen: string[];
+  goal: string;
+  goalsDone: string[];
+  goalClean: boolean;
+  owned: string[];
+  placed: Placed[];
+  earned: number;
+  spent: number;
+  goalJarStart: number;
+  surprise: string | null;
+  evidence: Evidence[];
+  report: Report | null;
+  bank: string | null;
+  insured: boolean;
+  /** Pay before tax, tax taken from pay, and other income, since the last tax return. */
+  tax: { gross: number; withheld: number; other: number };
+  monthTax: number;
+  /** Share prices in cents, oldest first. The last one is today's price. */
+  prices: Record<string, number[]>;
+  shares: Record<string, { n: number; paid: number }>;
+  bonds: number[];
+  town: string[];
+  beds: (Bed | null)[];
+  /** Harvested crops, with what their seeds cost. */
+  stock: Record<string, { n: number; cost: number }>;
+  market: Market | null;
+  marketDone: boolean;
+  boost: number;
+  /** Customers who come back because prices were fair last time. */
+  regulars: number;
+  bait: number;
+  /** Fish waiting to be sold. */
+  bucket: Record<string, number>;
+  /** Every kind of fish ever caught, with how many. */
+  fishBook: Record<string, number>;
+  fishPrize: boolean;
+  friends: Record<string, { points: number; talked: boolean; given: boolean; thanked: boolean }>;
+}
+
+export type Command =
+  | { type: "finishShift"; job?: JobId; score?: number }
+  | { type: "fish"; hooked: boolean }
+  | { type: "sellFish" }
+  | { type: "setJar"; jar: JarId; amount: number }
+  | { type: "fillBills" }
+  | { type: "buyItem"; item: string }
+  | { type: "sellItem"; item: string }
+  | { type: "placeItem"; item: string; x: number; z: number; r: number }
+  | { type: "pickUpItem"; index: number }
+  | { type: "setGoal"; goal: string }
+  | { type: "answerEvent"; choice: string }
+  | { type: "cancelCharge"; id: string }
+  | { type: "openAccount"; bank: string }
+  | { type: "setInsurance"; on: boolean }
+  | { type: "buyShares"; id: string; n: number }
+  | { type: "sellShares"; id: string; n: number }
+  | { type: "buyBond" }
+  | { type: "buyBed" }
+  | { type: "plant"; bed: number; crop: string }
+  | { type: "harvest"; bed: number }
+  | { type: "openStand"; prices: Record<string, number>; flyers: boolean }
+  | { type: "talk"; who: string }
+  | { type: "giveCrop"; who: string; crop: string }
+  | { type: "endMonth" };
+
+export type GameEvent =
+  | { type: "money"; amount: number; why: string }
+  | { type: "payStub"; gross: number; tax: number; net: number }
+  | { type: "caught"; fish: string; first: boolean }
+  | { type: "fishPrize"; item: string }
+  | { type: "friendGift"; who: string; item: string }
+  | { type: "goalReached"; goal: string }
+  | { type: "eventArrived"; id: string }
+  | { type: "eventAnswered"; id: string; result: string }
+  | { type: "monthEnded"; month: number };
+
+export type Result = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; state: GameState; error: string };
