@@ -7,29 +7,16 @@ import {
   CheckCircle,
   CircleUserRound,
   Gift,
-  Home,
   LayoutDashboard,
   LogOut,
-  Map,
   TrendingUp,
-  Wallet,
 } from "lucide-react";
-
-interface NavigationProps {
-  isParent: boolean;
-}
 
 type NavItem = {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
 };
-
-const kidLinks: NavItem[] = [
-  { href: "/kid", icon: Home, label: "Home" },
-  { href: "/kid/roadmap", icon: Map, label: "Learn" },
-  { href: "/wallet", icon: Wallet, label: "Wallet" },
-];
 
 const parentLinks: NavItem[] = [
   { href: "/parent/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -73,17 +60,16 @@ function NavLinkItem({
   );
 }
 
-export function Navigation({ isParent }: NavigationProps) {
+export function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
-  const links = isParent ? parentLinks : kidLinks;
   const activeHref = useMemo(() => {
-    const matches = links
+    const matches = parentLinks
       .filter((item) => isLinkActive(pathname, item.href))
       .sort((a, b) => b.href.length - a.href.length);
 
     return matches[0]?.href ?? null;
-  }, [links, pathname]);
+  }, [pathname]);
 
   async function signOut() {
     await fetch("/api/auth/sign-out", { method: "POST" });
@@ -96,12 +82,10 @@ export function Navigation({ isParent }: NavigationProps) {
       <nav className="hidden w-64 flex-col border-r border-border bg-card lg:flex">
         <div className="p-6">
           <h1 className="text-primary">Knowledge Bucks</h1>
-          <p className="mt-1 text-muted-foreground">
-            {isParent ? "Parent Portal" : "Learn & Earn"}
-          </p>
+          <p className="mt-1 text-muted-foreground">Parent Portal</p>
         </div>
         <div className="flex-1 px-3">
-          {links.map((item) => (
+          {parentLinks.map((item) => (
             <NavLinkItem
               key={`${item.href}-${item.label}`}
               item={item}
@@ -109,23 +93,21 @@ export function Navigation({ isParent }: NavigationProps) {
             />
           ))}
         </div>
-        {isParent && (
-          <div className="p-3">
-            <button
-              type="button"
-              onClick={signOut}
-              className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </button>
-          </div>
-        )}
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </button>
+        </div>
       </nav>
 
       <nav className="safe-area-inset-bottom fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card lg:hidden">
         <div className="flex h-16 items-center justify-around">
-          {links.map((item) => (
+          {parentLinks.map((item) => (
             <NavLinkItem
               key={`${item.href}-${item.label}-mobile`}
               item={item}

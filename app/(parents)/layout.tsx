@@ -7,10 +7,10 @@ export const metadata: Metadata = {
     default: "Knowledge Bucks",
     template: "%s | Knowledge Bucks",
   },
-  description: "Learn real-world money skills and earn rewards.",
+  description: "The parent area for Knowledge Bucks.",
 };
 
-export default function RootLayout({
+export default function ParentsRootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
