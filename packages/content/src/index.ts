@@ -25,6 +25,7 @@ export const content: Content = {
     trophy: { name: "Golden fish statue", price: 200, w: 1, d: 1, sold: false },
     sign: { name: "Neon sign", price: 120, w: 1, d: 1, sold: false },
   },
+  cart: { name: "Electric cart", about: "Carries bigger parcels and rolls faster. Every delivery pays $30 more.", price: 480, bonus: 30 },
   crops: {
     lettuce: { name: "Lettuce", seed: 10, months: 1, yield: 8, fair: 5, most: 3, risk: 0, keeps: false, harm: "" },
     tomato: { name: "Tomatoes", seed: 20, months: 1, yield: 9, fair: 7, most: 3, risk: 0.1, keeps: false, harm: "Hungry bugs got half of a tomato bed." },
@@ -203,6 +204,30 @@ export const content: Content = {
         { id: "all", label: "Tell him he's right", result: "Any stock can lose, even a famous one. That is why people spread money across many companies.", good: false },
       ],
     },
+    loans: {
+      speaker: "Theo at the store", title: "Which loan costs less?", skill: "credit", fromMonth: 3,
+      text: "Theo is borrowing $200 for a new shelf. One bank wants $55 a month for 4 months. The other wants $30 a month for 8 months.",
+      choices: [
+        { id: "short", label: "$55 for 4 months", result: "Right. 4 times $55 is $220. 8 times $30 is $240. The smaller payment costs more in the end.", good: true },
+        { id: "long", label: "$30 for 8 months", result: "Each payment is smaller, but 8 times $30 is $240. The other loan is 4 times $55, which is $220. Multiply to see the real cost.", good: false },
+      ],
+    },
+    minimum: {
+      speaker: "Dez", title: "\"I only have to pay $30!\"", skill: "credit", fromMonth: 6,
+      text: "Dez owes $300 on his card. The bill says the smallest payment is $30. He wants to pay that and buy another hat.",
+      choices: [
+        { id: "more", label: "Pay as much as you can", result: "Right. The bank charges interest on whatever is left. Paying the whole bill costs nothing extra.", good: true },
+        { id: "least", label: "$30 sounds fine", result: "It is allowed, and it is slow. The bank charges interest on the $270 that is left, every month until it is gone.", good: false },
+      ],
+    },
+    offer: {
+      speaker: "A letter in the mail", title: "You are pre-approved!", skill: "credit", fromMonth: 6,
+      text: "\"Get a free cap with our card! Pay $0 today.\" The small print says the card costs $40 a month, even if you never use it.",
+      choices: [
+        { id: "no", label: "Recycle the letter", result: "Smart. A free cap for $40 a month is an expensive cap. Lenders advertise because they earn money when you borrow.", good: true },
+        { id: "yes", label: "Get the cap", result: "It is a nice cap. The $40 starts next month. You can cancel in your notebook before then.", good: false, effect: { charge: { id: "capcard", label: "Cap card fee", amount: 40, months: -1, startsIn: 1, canCancel: true } } },
+      ],
+    },
     lend: {
       speaker: "Dez", title: "Dez needs $80", fromMonth: 2,
       text: "\"I spent too much. Can I borrow $80? I'll pay you back next month. Probably.\"",
@@ -238,6 +263,7 @@ export const skills: Record<SkillId, { name: string; about: string; ask: string 
   saving: { name: "Saving for a goal", about: "Money goes into the goal jar and the bills still get paid.", ask: "What is something you waited for that was worth it?" },
   budget: { name: "Planning a month", about: "The month ends with every bill covered.", ask: "If we had $50 for a family day out, how would you split it?" },
   surprise: { name: "Ready for surprises", about: "A repair is covered, with money in the safety jar.", ask: "What broke at our home last year, and how did we pay for it?" },
+  credit: { name: "Borrowing wisely", about: "Pays loans on time and card bills in full.", ask: "What have we borrowed money for? What did it cost us to borrow it?" },
   business: { name: "Running a business", about: "Makes a profit after seeds, booth and flyers.", ask: "Pick a shop near us. What does it have to pay for before it makes any profit?" },
   bank: { name: "Using a bank", about: "Picks an account that pays more than it costs.", ask: "What is the difference between our checking and savings accounts?" },
   tax: { name: "Understanding taxes", about: "Knows gross from net pay and what taxes pay for.", ask: "Which things we used today were paid for with taxes?" },
@@ -265,6 +291,7 @@ export const looks = [
 export function checkContent(c: Content): string[] {
   const bad: string[] = [], tens = (n: number, at: string) => { if (!Number.isInteger(n) || n % 10) bad.push(`${at}: ${n} is not a whole number of tens`); };
   for (const [id, i] of Object.entries(c.items)) { tens(i.price, id); if (i.w < 1 || i.d < 1) bad.push(`${id}: bad size`); }
+  tens(c.cart.price, "cart"); tens(c.cart.bonus, "cart bonus");
   for (const [id, f] of Object.entries(c.friends)) if (!c.crops[f.likes] || !c.items[f.gift]) bad.push(`friend ${id}: unknown crop or gift`);
   for (const [id, x] of Object.entries(c.crops)) if (x.seed >= x.yield * x.fair) bad.push(`crop ${id}: can never make a profit`);
   for (const [id, g] of Object.entries(c.goals)) for (const i of g.items) if (!c.items[i] || c.items[i]!.sold === false) bad.push(`goal ${id}: ${i} is not for sale`);

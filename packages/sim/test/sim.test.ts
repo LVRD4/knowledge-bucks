@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apply, bankMonth, billsDue, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
+import { apply, bankMonth, billLines, billsDue, cardLimit, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
 import { checkContent, content as c } from "../../content/src/index.ts";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
@@ -183,7 +183,7 @@ test("friends: one talk and one present a month count, and the thank-you comes o
 
 test("version 2 saves still open", () => {
   const { bank, insured, tax, monthTax, prices, shares, bonds, town, ...old } = newGame(3, "music", c);
-  const s = loadSave({ ...old, v: 2, month: 6, cash: 77 }, c)!; assert.deepEqual([s.v, s.month, s.cash, s.goal, s.bank, s.bonds], [5, 6, 77, "music", null, []]); assert.equal(price(s, "fund"), 33);
+  const s = loadSave({ ...old, v: 2, month: 6, cash: 77 }, c)!; assert.deepEqual([s.v, s.month, s.cash, s.goal, s.bank, s.bonds], [6, 6, 77, "music", null, []]); assert.equal(price(s, "fund"), 33);
 });
 
 test("old demo saves still open", () => {
@@ -192,13 +192,97 @@ test("old demo saves still open", () => {
   assert.equal(loadSave("nonsense", c), null); assert.equal(loadSave({ v: 9 }, c), null);
 });
 
+/* ---------- Credit and trust ---------- */
+const at = (month: number, more: Partial<GameState> = {}): GameState => ({ ...newGame(5, "gaming", c), month, cash: 3000, ...more });
+/** Ends the month with every bill covered. */
+const payAll = (s: GameState) => run(s, { type: "fillBills" }, { type: "endMonth" });
+
+test("cart loan: the total cost is the price plus interest, and longer loans cost more", () => {
+  const s = at(3), short = loanOffer(s, c, 4)!, long = loanOffer(s, c, 8)!;
+  assert.ok(short.total > c.cart.price && long.total > short.total && long.pay < short.pay);
+  let t = run(s, { type: "buyCart", months: 4 }), paid = 0;
+  assert.equal(t.cash, s.cash); assert.equal(t.cart, true); assert.equal(worth(t), worth(s) - c.cart.price);
+  while (t.loan) { assert.ok(billLines(t, c).some((b) => b.amount === short.pay)); paid += short.pay; t = payAll(t); }
+  assert.equal(paid, short.total);
+  refused(t, { type: "buyCart", months: 4 });
+});
+
+test("a cart can be bought with cash, and paying a loan off early saves interest", () => {
+  const s = at(3), cash = run(s, { type: "buyCart" });
+  assert.equal(s.cash - cash.cash, c.cart.price); assert.equal(cash.loan, null);
+  let t = payAll(run(s, { type: "buyCart", months: 8 }));
+  const offer = loanOffer(s, c, 8)!, before = t.cash;
+  t = run(t, { type: "payLoan" });
+  assert.equal(t.loan, null); assert.ok(before - t.cash + offer.pay < offer.total); assert.ok(before - t.cash + offer.pay >= c.cart.price);
+});
+
+test("the cart adds to delivery pay only", () => {
+  const pay = (s: GameState, job: "delivery" | "sort") => run(s, { type: "finishShift", job, score: 50 }).cash - s.cash;
+  assert.equal(pay(at(3, { cart: true }), "delivery") - pay(at(3), "delivery"), c.cart.bonus);
+  assert.equal(pay(at(3, { cart: true }), "sort"), pay(at(3), "sort"));
+});
+
+test("trust rises with on-time bills, faster with a loan, and falls after a short month", () => {
+  const s = at(3), plain = payAll(s), loan = payAll(run(s, { type: "buyCart", months: 4 }));
+  assert.ok(plain.trust > s.trust && loan.trust > plain.trust);
+  const short = run({ ...s, cash: 0 }, { type: "endMonth" });
+  assert.ok(short.trust < s.trust); assert.equal(short.report!.trust, short.trust - s.trust);
+  let t = { ...s, trust: 0 }; for (let i = 0; i < 12; i++) t = payAll({ ...t, cash: 3000 });
+  assert.ok(loanOffer(t, c, 4), "a year of paid bills earns a loan again");
+  t = { ...s, trust: 99 }; for (let i = 0; i < 3; i++) t = payAll({ ...t, cash: 3000 }); assert.equal(t.trust, 100);
+});
+
+test("more trust means a cheaper loan, too little means none, and nobody borrows during a payment plan", () => {
+  const cost = (trust: number) => loanOffer(at(3, { trust }), c, 4)?.total ?? Infinity;
+  assert.ok(cost(90) < cost(55) && cost(55) < cost(35) && cost(10) === Infinity);
+  refused(at(3, { trust: 10 }), { type: "buyCart", months: 4 }); refused(at(3, { owed: 100 }), { type: "buyCart", months: 4 });
+  refused(at(2), { type: "buyCart", months: 4 }); refused(at(3), { type: "buyCart", months: 5 as 4 });
+});
+
+test("credit card: paid in full it costs nothing extra", () => {
+  const s = run(at(6), { type: "openCard" }), price = c.items.lamp!.price;
+  let t = run(s, { type: "buyItem", item: "lamp", card: true });
+  assert.equal(t.cash, s.cash); assert.equal(t.card!.balance, price); assert.equal(worth(t), worth(s) - price);
+  t = payAll(t); assert.equal(t.card!.balance, price, "no interest before the first bill"); assert.equal(t.card!.due, price);
+  const before = t.cash; t = run(t, { type: "payCard", amount: price }); assert.equal(before - t.cash, price);
+  t = payAll(t); assert.deepEqual([t.card!.balance, t.card!.due], [0, 0]);
+});
+
+test("credit card: paying only the minimum costs interest, and the screen says how much", () => {
+  let t = payAll(run(at(6), { type: "openCard" }, { type: "buyItem", item: "sofa", card: true }));
+  const guess = onlyMinimum(t.card!.due); let paid = 0, months = 0;
+  while (t.card!.balance) { paid += billLines(t, c).find((b) => b.label === "Card, smallest payment")!.amount; t = payAll({ ...t, cash: 3000 }); assert.ok(++months < 60); }
+  assert.deepEqual({ months, interest: paid - c.items.sofa!.price }, guess); assert.ok(guess.interest > 0);
+});
+
+test("the card has a limit, buys furniture only, and needs trust", () => {
+  refused(at(5), { type: "openCard" }); refused(at(6, { trust: 20 }), { type: "openCard" });
+  refused(at(6), { type: "buyItem", item: "lamp", card: true });
+  const s = run(at(7, { cash: 0 }), { type: "openCard" });
+  assert.ok(cardLimit(s) < c.items.desk!.price); refused(s, { type: "buyItem", item: "desk", card: true });
+  refused(s, { type: "buyShares", id: "fund", n: 1 }); refused(s, { type: "plant", bed: 0, crop: "lettuce" });
+  refused({ ...s, owed: 50 }, { type: "buyItem", item: "lamp", card: true });
+  refused(s, { type: "payCard", amount: 10 });
+});
+
+test("a missed loan payment joins the payment plan, and the cart is kept", () => {
+  const t = run({ ...run(at(3), { type: "buyCart", months: 4 }), cash: 0 }, { type: "endMonth" });
+  assert.equal(t.cart, true); assert.equal(t.loan!.left, 3); assert.ok(t.owed > 0 && t.owed <= RULES.maxOwed);
+});
+
+test("version 5 saves still open, with a fresh start on trust", () => {
+  const { trust, cart, loan, card, ...old } = newGame(3, "gaming", c);
+  const s = loadSave({ ...old, v: 5, month: 9 }, c)!;
+  assert.deepEqual([s.v, s.month, s.trust, s.cart, s.loan, s.card], [6, 9, RULES.trust.start, false, null, null]);
+});
+
 /** Presses random buttons, including nonsense ones. */
 function randomPlay(seed: number, steps: number, check: (s: GameState, ev: GameEvent[], before: GameState) => void) {
   let x = seed * 9973 + 1; const r = (n: number) => { x = (Math.imul(x, 1103515245) + 12345) & 0x7fffffff; return (x >> 8) % n; };
   let s = newGame(seed, "gaming", c); const items = Object.keys(c.items), goals = Object.keys(c.goals), jars = ["bills", "goal", "safety"] as const;
   for (let i = 0; i < steps; i++) {
     const cmds: Command[] = [{ type: "finishShift" }, { type: "finishShift", job: (["delivery", "sort", "checkout"] as const)[r(3)]!, score: r(140) - 20 }, { type: "fish", hooked: r(3) > 0 }, { type: "sellFish" }, { type: "setJar", jar: jars[r(3)]!, amount: r(60) * 10 }, { type: "fillBills" }, { type: "buyItem", item: items[r(items.length)]! }, { type: "sellItem", item: items[r(items.length)]! },
-      { type: "placeItem", item: s.owned[0] ?? "bed", x: r(12) - 1, z: r(10) - 1, r: r(4) }, { type: "pickUpItem", index: r(6) }, { type: "setGoal", goal: goals[r(4)]! }, { type: "cancelCharge", id: "stream" }, { type: "openAccount", bank: ["harbor", "flash"][r(2)]! }, { type: "setInsurance", on: r(2) === 0 }, { type: "buyShares", id: ["fund", ...Object.keys(c.companies)][r(6)]!, n: r(6) }, { type: "sellShares", id: ["fund", ...Object.keys(c.companies)][r(6)]!, n: r(6) }, { type: "buyBond" }, { type: "buyBed" }, { type: "plant", bed: r(7), crop: Object.keys(c.crops)[r(4)]! }, { type: "harvest", bed: r(7) }, { type: "openStand", prices: Object.fromEntries(Object.keys(c.crops).map((k) => [k, r(30)])), flyers: r(2) === 0 }, { type: "talk", who: ["dez", "park", "theo", "x"][r(4)]! }, { type: "giveCrop", who: ["dez", "park", "theo"][r(3)]!, crop: Object.keys(c.crops)[r(4)]! }, { type: "endMonth" }];
+      { type: "placeItem", item: s.owned[0] ?? "bed", x: r(12) - 1, z: r(10) - 1, r: r(4) }, { type: "pickUpItem", index: r(6) }, { type: "setGoal", goal: goals[r(4)]! }, { type: "cancelCharge", id: "stream" }, { type: "openAccount", bank: ["harbor", "flash"][r(2)]! }, { type: "setInsurance", on: r(2) === 0 }, { type: "buyShares", id: ["fund", ...Object.keys(c.companies)][r(6)]!, n: r(6) }, { type: "sellShares", id: ["fund", ...Object.keys(c.companies)][r(6)]!, n: r(6) }, { type: "buyCart", months: ([undefined, 4, 8] as const)[r(3)] }, { type: "payLoan" }, { type: "openCard" }, { type: "payCard", amount: r(60) * 10 }, { type: "buyItem", item: items[r(items.length)]!, card: true }, { type: "buyBond" }, { type: "buyBed" }, { type: "plant", bed: r(7), crop: Object.keys(c.crops)[r(4)]! }, { type: "harvest", bed: r(7) }, { type: "openStand", prices: Object.fromEntries(Object.keys(c.crops).map((k) => [k, r(30)])), flyers: r(2) === 0 }, { type: "talk", who: ["dez", "park", "theo", "x"][r(4)]! }, { type: "giveCrop", who: ["dez", "park", "theo"][r(3)]!, crop: Object.keys(c.crops)[r(4)]! }, { type: "endMonth" }];
     const cmd: Command = s.event ? { type: "answerEvent", choice: c.events[s.event]!.choices[r(c.events[s.event]!.choices.length)]!.id } : cmds[r(cmds.length)]!;
     const before = s, out = apply(s, cmd, c); if (out.ok) { s = out.state; check(s, out.events, before); }
   }
@@ -207,8 +291,9 @@ function randomPlay(seed: number, steps: number, check: (s: GameState, ev: GameE
 
 test("random play: money is never negative, never broken, and every change is accounted for", () => {
   for (let seed = 0; seed < 300; seed++) randomPlay(seed, 300, (s, ev, before) => {
-    for (const n of [s.cash, ...Object.values(s.jars), s.owed]) assert.ok(Number.isInteger(n) && n >= 0, `bad amount ${n}`);
+    for (const n of [s.cash, ...Object.values(s.jars), s.owed, s.trust, s.loan?.left ?? 0, s.card?.balance ?? 0, s.card?.due ?? 0]) assert.ok(Number.isInteger(n) && n >= 0, `bad amount ${n}`);
     assert.equal(total(s) - total(before), ev.reduce((a, e) => a + (e.type === "money" ? e.amount : 0), 0));
+    assert.ok(s.trust <= 100 && (!s.card || (s.card.due <= s.card.balance && s.card.balance < 600)));
     s.placed.forEach((p, i) => assert.ok(fits({ ...s, placed: s.placed.filter((_, j) => j !== i) }, c, p)));
   });
 });

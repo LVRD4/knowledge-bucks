@@ -20,19 +20,23 @@ A game children want to play without being told to, that parents trust, and that
 | Keep a parent portal, rebuilt around this game | Skills learned, family goals and questions to talk about, not points |
 | Start fresh on Supabase | No accounts or data from the first version need to be kept |
 | Rules kept apart from the screens | The 3D can change without touching the money |
+| The first loan buys something that earns | Children see that borrowing can help, and what it costs. The card shows the other side |
+| Trust score never blocks a player for good | Paying bills on time always raises it, even with no loan |
+| Mini games come from a few engines with many levels | 50 separate games would be 50 weak games |
 | No gambling, loot boxes, streaks, ads or paid advantages | Trust |
 
 ## Built
 
 - Three jobs (delivery, sorting, checkout), fishing with a fish book, four room goals, furniture placing
-- Jars for bills, goal and safety; payment plan after a short month; 20 event cards
+- Jars for bills, goal and safety; payment plan after a short month; 23 event cards
 - Garden, market stand with regular customers, friendships with three neighbors
+- Trust score and a loan for an electric cart (month 3), credit card for furniture (month 6)
 - Bank (month 2), taxes (month 4), insurance, bonds and a fund (month 5), single companies (month 7)
 - Runs as a Next.js app. The font is served from our own site, so the game makes no outside calls
 - Can be put on a phone's home screen, opens full screen and plays offline. Buttons keep clear of the notch and home bar
 - Browser tests that play month 1 at phone width and open the game offline
 - From the first version, waiting to be replaced: the parent portal, its API routes and its tables. They still use the old K-Bucks points and are not linked from the game
-- Notebook with ten money skills, "try this month again", saves on the device
+- Notebook with eleven money skills, "try this month again", saves on the device
 
 ## Not tested yet
 
@@ -46,7 +50,7 @@ A game children want to play without being told to, that parents trust, and that
 The build order in `ARCHITECTURE.md` comes first: phone and child testing, then Supabase and the parent portal. After that, or alongside it, new things to play:
 
 1. Fix what phone testing finds.
-2. Credit and loans: a cart loan, a credit card and a trust score that rises with on-time payments.
+2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
 5. Certificates of deposit and inflation. Then owning a home and retirement, for ages 12 and up.

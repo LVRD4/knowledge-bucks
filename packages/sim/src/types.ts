@@ -1,4 +1,4 @@
-export type SkillId = "needs" | "saving" | "value" | "budget" | "surprise" | "bank" | "tax" | "invest" | "risk" | "business";
+export type SkillId = "needs" | "saving" | "value" | "budget" | "surprise" | "bank" | "tax" | "invest" | "risk" | "business" | "credit";
 export type JarId = "bills" | "goal" | "safety";
 
 export interface Item { name: string; price: number; w: number; d: number; flat?: boolean; sold?: boolean }
@@ -41,7 +41,14 @@ export interface Bed { crop: string; left: number; hurt: boolean }
 /** One customer: what they wanted, the most they would pay, and what happened. */
 export interface Visit { crop: string; max: number; n: number; why: "bought" | "price" | "gone" }
 export interface Market { visits: Visit[]; revenue: number; seeds: number; booth: number; flyers: number; profit: number; regulars: number }
+/** Something to borrow for that earns: each delivery pays `bonus` more. */
+export interface Cart { name: string; about: string; price: number; bonus: number }
+/** `left` payments of `pay` are still to come, out of `months`. */
+export interface Loan { borrowed: number; months: number; left: number; pay: number }
+/** `due` is what is left of the last card bill, `billed` is what that bill was. Newer shopping is only in `balance`. */
+export interface Card { balance: number; due: number; billed: number }
 export interface Content {
+  cart: Cart;
   crops: Record<string, Crop>;
   fish: Record<string, Fish>;
   /** The present for filling the fish book. */
@@ -60,11 +67,11 @@ export interface Evidence { skill: SkillId; situation: string; good: boolean; mo
 export interface BillLine { label: string; amount: number }
 export interface Report {
   month: number; earned: number; spent: number; bills: number; short: number;
-  safetyUsed: number; goalUsed: number; interest: number; fee: number; bondPay: number; taxPaid: number; worth: number; news: string[]; total: number;
+  safetyUsed: number; goalUsed: number; interest: number; fee: number; bondPay: number; taxPaid: number; worth: number; trust: number; cardInterest: number; news: string[]; total: number;
 }
 
 export interface GameState {
-  v: 5;
+  v: 6;
   rng: number;
   month: number;
   cash: number;
@@ -88,6 +95,11 @@ export interface GameState {
   evidence: Evidence[];
   report: Report | null;
   bank: string | null;
+  /** 0 to 100. How sure a lender is of being paid back. */
+  trust: number;
+  cart: boolean;
+  loan: Loan | null;
+  card: Card | null;
   insured: boolean;
   /** Pay before tax, tax taken from pay, and other income, since the last tax return. */
   tax: { gross: number; withheld: number; other: number };
@@ -120,7 +132,12 @@ export type Command =
   | { type: "sellFish" }
   | { type: "setJar"; jar: JarId; amount: number }
   | { type: "fillBills" }
-  | { type: "buyItem"; item: string }
+  | { type: "buyItem"; item: string; card?: boolean }
+  /** Leave `months` out to pay cash. */
+  | { type: "buyCart"; months?: number }
+  | { type: "payLoan" }
+  | { type: "openCard" }
+  | { type: "payCard"; amount: number }
   | { type: "sellItem"; item: string }
   | { type: "placeItem"; item: string; x: number; z: number; r: number }
   | { type: "pickUpItem"; index: number }
@@ -142,6 +159,8 @@ export type Command =
 
 export type GameEvent =
   | { type: "money"; amount: number; why: string }
+  /** Bought with borrowed money, so no cash moved. */
+  | { type: "borrowed"; amount: number; why: string }
   | { type: "payStub"; gross: number; tax: number; net: number }
   | { type: "caught"; fish: string; first: boolean }
   | { type: "fishPrize"; item: string }

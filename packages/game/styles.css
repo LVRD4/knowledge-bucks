@@ -49,7 +49,7 @@ button:disabled{opacity:.5;cursor:default}
 #sheet .big{font-size:20px;display:flex;justify-content:space-between;margin:0 0 6px}
 #sheet h3{font-size:18px;margin:16px 0 4px;font-weight:600}
 .inv{border-top:1px solid #dfe7ec;padding:4px 0 12px}.inv .end{margin-top:8px!important}.inv small,#sheet p small{color:var(--soft);font-weight:400;font-size:14px}#sheet .row svg{flex:none}#act{line-height:1.2}
-#sheet .row>button,#sheet .row>b{flex:none}
+#sheet .row>button,#sheet .row>b,.two{flex:none}.two{display:flex;gap:6px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:7px;flex:none}
 .seeds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.seeds button{text-align:start;padding:9px 12px}.seeds small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
 .crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px 4px;margin:4px 0 12px}

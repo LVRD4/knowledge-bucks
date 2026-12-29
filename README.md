@@ -46,4 +46,4 @@ Import the repository and deploy. Vercel detects Next.js, and no build settings 
 - Saves stay on the player's device. The game has no accounts, tracking or outside network calls.
 - The mini games are in `packages/game/js/games.js`. Each one ends with a score from 0 to 100, and `RULES.jobs` in `packages/sim` decides what that score pays.
 - After changing a price or event, run `npm test` and `npm run balance`. After changing a crop, run `npm run garden`.
-- Decisions and next steps: `docs/PLAN.md`. Technical design and build order: `ARCHITECTURE.md`. API: `docs/api-contract.md`. Database: `docs/database-workflow.md`.
+- Decisions and next steps: `docs/PLAN.md`. Mini game brief: `docs/MINI-GAMES.md`. Technical design and build order: `ARCHITECTURE.md`. API: `docs/api-contract.md`. Database: `docs/database-workflow.md`.

@@ -14,6 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `packages/sim` has no screen code, dates, network calls or `Math.random`. Random numbers come from the seed in the save.
 - Money is whole dollars. Share prices are kept in cents and traded at the rounded dollar.
 - Investing must stay honest: made-up companies, random prices, real losses, no hints about what comes next. No betting, options or borrowing to invest.
+- Borrowed money buys the cart and furniture only. It never pays bills, buys shares or becomes cash. Always show the full cost before a player borrows.
 - Write a failing test before changing a rule. The random-play tests must keep passing.
 - Words, prices and events go in `packages/content`, never in the screens.
 - Never add a second currency, streak, timer that pressures players, ad, tracker or network call to the game without asking. The game at `/play` must keep working with no Supabase settings.
