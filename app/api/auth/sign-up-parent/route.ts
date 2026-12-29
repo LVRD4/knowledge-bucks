@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { ok, fail } from "@/lib/api/http";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     return fail(500, "Unable to create parent account.");
   }
 
-  await db
+  await getDb()
     .insert(profiles)
     .values({
       userId: data.user.id,

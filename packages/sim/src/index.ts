@@ -1,0 +1,495 @@
+import type { Charge, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, Market, BillLine, Placed, Result, SkillId } from "./types.ts";
+export type * from "./types.ts";
+
+export const RULES = {
+  startCash: 300,
+  shifts: 4,
+  pay: [290, 310, 330],
+  /** Delivery pays by luck of the day. The other jobs pay a base, plus up to `bonus` for doing well (score 0 to 100). */
+  jobs: { delivery: { opens: 1, base: 0, bonus: 0 }, sort: { opens: 1, base: 270, bonus: 60 }, checkout: { opens: 2, base: 260, bonus: 80 } },
+  bait: 3,
+  /** The most a player can owe. Anything above this is forgiven, so nobody can get stuck. */
+  maxOwed: 600,
+  maxRepay: 200,
+  room: { w: 10, d: 8 },
+  timesToLearn: 3,
+  /** The month each part of money life opens. */
+  opens: { bank: 2, stand: 2, taxes: 4, insurance: 5, invest: 5, companies: 7 },
+  /** Percent taken from each paycheck, and percent really owed at tax time. */
+  withhold: 15, taxRate: 12, taxEvery: 6,
+  garden: { beds: 2, most: 6, bedCost: 60 },
+  stand: { booth: 10, flyers: 10, flyerCustomers: 5, customers: 12, mostRegulars: 10 },
+  /** Friendship points needed for a thank-you gift. */
+  friendAt: 6,
+  insurance: { cost: 30, youPay: 100 },
+  bond: { price: 100, pays: 3, months: 6, most: 5 },
+} as const;
+export const SKILLS: SkillId[] = ["needs", "saving", "budget", "surprise", "value", "bank", "business", "tax", "risk", "invest"];
+
+const JARS: JarId[] = ["bills", "goal", "safety"];
+const tens = (n: number) => Math.ceil(n / 10) * 10;
+
+/** Seeded random numbers. The seed lives in the save, so any month can be replayed exactly. */
+function roll(s: GameState): number {
+  s.rng = (s.rng + 0x6d2b79f5) | 0;
+  let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function newGame(seed: number, goal: string, c: Content): GameState {
+  return {
+    v: 5, rng: seed | 0, month: 1, cash: RULES.startCash, jars: { bills: 0, goal: 0, safety: 0 },
+    shiftsLeft: RULES.shifts, owed: 0, extras: [], charges: [], later: [], event: null, seen: [],
+    goal, goalsDone: [], goalClean: true, owned: [],
+    placed: [{ item: "bed", x: 0, z: 0, r: 0 }, { item: "plant", x: 9, z: 0, r: 0 }],
+    earned: 0, spent: 0, goalJarStart: 0, surprise: null, evidence: [], report: null,
+    bank: null, insured: false, tax: { gross: 0, withheld: 0, other: 0 }, monthTax: 0,
+    prices: Object.fromEntries(Object.entries(c.companies).map(([id, x]) => [id, [x.start * 100]])), shares: {}, bonds: [], town: [],
+    beds: Array.from({ length: RULES.garden.beds }, () => null), stock: {}, market: null, marketDone: false, boost: 0, regulars: 0, bait: RULES.bait, bucket: {}, fishBook: {}, fishPrize: false,
+    friends: Object.fromEntries(Object.keys(c.friends).map((id) => [id, { points: 0, talked: false, given: false, thanked: false }])),
+  };
+}
+
+/* ---------- Questions the screens can ask ---------- */
+
+export const total = (s: GameState) => s.cash + s.jars.bills + s.jars.goal + s.jars.safety;
+const repayment = (s: GameState) => Math.min(RULES.maxRepay, s.owed, tens(s.owed / 3));
+
+export function billLines(s: GameState, c: Content): BillLine[] {
+  const lines: BillLine[] = [...c.bills, ...s.extras];
+  for (const x of s.charges) if (x.startsIn <= 0) lines.push({ label: x.label, amount: x.amount });
+  if (s.insured) lines.push({ label: "Insurance", amount: RULES.insurance.cost });
+  if (s.owed > 0) lines.push({ label: "Payment plan", amount: repayment(s) });
+  return lines;
+}
+export const billsDue = (s: GameState, c: Content) => billLines(s, c).reduce((a, b) => a + b.amount, 0);
+
+/** Today's price in whole dollars. The fund holds an equal piece of every company. */
+export function price(s: GameState, id: string, back = 0): number {
+  const at = (h: number[]) => h[Math.max(0, h.length - 1 - back)]!;
+  if (id !== "fund") return Math.round(at(s.prices[id]!) / 100);
+  const all = Object.values(s.prices);
+  return Math.round(all.reduce((a, h) => a + at(h), 0) / all.length / 100);
+}
+export const invested = (s: GameState) => s.bonds.length * RULES.bond.price + Object.entries(s.shares).reduce((a, [id, h]) => a + h.n * price(s, id), 0);
+export const worth = (s: GameState) => total(s) + invested(s) - s.owed;
+export const isOpen = (s: GameState, what: keyof typeof RULES.opens) => s.month >= RULES.opens[what];
+/** What a bank would pay and charge this month for the savings the player has now. */
+export function bankMonth(s: GameState, c: Content, id: string): { interest: number; fee: number } {
+  const b = c.banks[id]!, saved = s.jars.goal + s.jars.safety;
+  return { interest: Math.round(saved * b.rate / 100), fee: saved >= b.freeAt ? 0 : b.fee };
+}
+
+export const has = (s: GameState, item: string) => s.owned.includes(item) || s.placed.some((p) => p.item === item);
+export const goalMissing = (s: GameState, c: Content) => (c.goals[s.goal]?.items ?? []).filter((i) => !has(s, i));
+export const goalCost = (s: GameState, c: Content) => goalMissing(s, c).reduce((a, i) => a + c.items[i]!.price, 0);
+export const canSpendOn = (s: GameState, c: Content, item: string) => s.cash + (goalMissing(s, c).includes(item) ? s.jars.goal : 0);
+export const sellPrice = (c: Content, item: string) => Math.floor(c.items[item]!.price / 20) * 10;
+
+export function skillStatus(s: GameState, skill: SkillId): { good: number; seen: number; learned: boolean } {
+  const all = s.evidence.filter((e) => e.skill === skill), good = all.filter((e) => e.good);
+  const learned = good.length >= RULES.timesToLearn && new Set(good.map((e) => e.situation)).size >= 2 && new Set(good.map((e) => e.month)).size >= 2;
+  return { good: good.length, seen: all.length, learned };
+}
+
+export function size(p: Placed, c: Content): [number, number] {
+  const i = c.items[p.item]!;
+  return p.r % 2 ? [i.d, i.w] : [i.w, i.d];
+}
+export function fits(s: GameState, c: Content, p: Placed): boolean {
+  if (![p.x, p.z, p.r].every(Number.isInteger)) return false;
+  const [w, d] = size(p, c), flat = !!c.items[p.item]!.flat;
+  if (p.x < 0 || p.z < 0 || p.x + w > RULES.room.w || p.z + d > RULES.room.d) return false;
+  if (!flat && p.x < 6 && p.x + w > 4 && p.z + d > 7) return false; // keep the doorway clear
+  return s.placed.every((q) => {
+    if (!!c.items[q.item]!.flat !== flat) return true;
+    const [a, b] = size(q, c);
+    return p.x >= q.x + a || q.x >= p.x + w || p.z >= q.z + b || q.z >= p.z + d;
+  });
+}
+
+/* ---------- The one function that changes the game ---------- */
+
+export function apply(before: GameState, cmd: Command, c: Content): Result {
+  const s = structuredClone(before), events: GameEvent[] = [];
+  const no = (error: string): Result => ({ ok: false, state: before, error });
+  const yes = (): Result => ({ ok: true, state: s, events });
+  const note = (amount: number, why: string) => { if (amount) events.push({ type: "money", amount, why }); };
+  const learn = (skill: SkillId, situation: string, good: boolean) => { s.evidence.push({ skill, situation, good, month: s.month } satisfies Evidence); };
+  const pull = (jar: JarId | "cash", want: number) => {
+    const have = jar === "cash" ? s.cash : s.jars[jar], got = Math.min(have, want);
+    if (jar === "cash") s.cash -= got; else s.jars[jar] -= got;
+    return got;
+  };
+  const gain = (item: string) => {
+    s.owned.push(item);
+    if (!s.goalsDone.includes(s.goal) && !goalMissing(s, c).length) {
+      s.goalsDone.push(s.goal);
+      learn("saving", s.goal, s.goalClean);
+      events.push({ type: "goalReached", goal: s.goal });
+      s.cash += s.jars.goal; s.jars.goal = 0; s.goalJarStart = 0;
+    }
+  };
+  const lose = (cost: number, label: string) => {
+    const paid = pull("cash", cost);
+    note(-paid, label);
+    if (paid < cost) s.extras.push({ label, amount: cost - paid });
+  };
+
+  if (s.event && cmd.type !== "answerEvent") return no("Answer the card first.");
+
+  switch (cmd.type) {
+    case "finishShift": {
+      if (s.shiftsLeft < 1) return no("No shifts left this month.");
+      const id = cmd.job ?? "delivery", job = RULES.jobs[id];
+      if (!job) return no("Unknown job.");
+      if (s.month < job.opens) return no("That job is not open yet.");
+      const score = Math.min(100, Math.max(0, Math.round(Number(cmd.score) || 0)));
+      const pay: number = id === "delivery" ? RULES.pay[Math.floor(roll(s) * RULES.pay.length)]! : job.base + Math.round(job.bonus * score / 1000) * 10;
+      let net: number = pay;
+      if (isOpen(s, "taxes")) {
+        const gross = Math.round(pay / (1 - RULES.withhold / 100)), held = Math.round(gross * RULES.withhold / 100);
+        net = gross - held; s.tax.gross += gross; s.tax.withheld += held; s.monthTax += held;
+        events.push({ type: "payStub", gross, tax: held, net });
+      }
+      s.shiftsLeft--; s.cash += net; s.earned += net; note(net, "Pay");
+      if (s.shiftsLeft === 2) {
+        const card = pickEvent(s, c);
+        if (card) { s.event = card; s.seen.push(card); events.push({ type: "eventArrived", id: card }); }
+      }
+      return yes();
+    }
+    case "setJar": {
+      if (!JARS.includes(cmd.jar) || !Number.isInteger(cmd.amount) || cmd.amount < 0) return no("That amount does not work.");
+      const change = cmd.amount - s.jars[cmd.jar];
+      if (change > s.cash) return no("Not enough spending money.");
+      s.jars[cmd.jar] = cmd.amount; s.cash -= change;
+      return yes();
+    }
+    case "fillBills": {
+      s.jars.bills += pull("cash", Math.max(0, billsDue(s, c) - s.jars.bills));
+      return yes();
+    }
+    case "buyItem": {
+      const i = c.items[cmd.item];
+      if (!i || i.sold === false) return no("The store does not sell that.");
+      if (canSpendOn(s, c, cmd.item) < i.price) return no("Not enough money for that yet.");
+      const fromGoal = goalMissing(s, c).includes(cmd.item) ? pull("goal", i.price) : 0;
+      pull("cash", i.price - fromGoal);
+      s.spent += i.price; note(-i.price, i.name); gain(cmd.item);
+      return yes();
+    }
+    case "sellItem": {
+      const at = s.owned.indexOf(cmd.item);
+      if (at < 0) return no("Pick the item up first.");
+      s.owned.splice(at, 1);
+      const got = sellPrice(c, cmd.item);
+      s.cash += got; note(got, `Sold ${c.items[cmd.item]!.name}`);
+      return yes();
+    }
+    case "placeItem": {
+      const at = s.owned.indexOf(cmd.item), p: Placed = { item: cmd.item, x: cmd.x, z: cmd.z, r: ((cmd.r % 4) + 4) % 4 };
+      if (at < 0) return no("You do not own that.");
+      if (!fits(s, c, p)) return no("It does not fit there.");
+      s.owned.splice(at, 1); s.placed.push(p);
+      return yes();
+    }
+    case "pickUpItem": {
+      const p = s.placed[cmd.index];
+      if (!p) return no("Nothing to pick up.");
+      s.placed.splice(cmd.index, 1); s.owned.push(p.item);
+      return yes();
+    }
+    case "setGoal": {
+      if (!c.goals[cmd.goal]) return no("Unknown goal.");
+      if (s.goalsDone.includes(cmd.goal)) return no("You already finished that goal.");
+      s.goal = cmd.goal; s.goalClean = true;
+      if (!goalMissing(s, c).length) { s.goalsDone.push(cmd.goal); events.push({ type: "goalReached", goal: cmd.goal }); }
+      return yes();
+    }
+    case "answerEvent": {
+      const id = s.event, card = id ? c.events[id] : undefined;
+      if (!id || !card) return no("There is no card to answer.");
+      const ch = card.choices.find((x) => x.id === cmd.choice);
+      if (!ch) return no("Unknown choice.");
+      if (ch.effect) run(ch.effect, card.title);
+      s.event = null;
+      if (card.skill === "surprise") s.surprise = id;
+      else if (card.skill && ch.good !== undefined) learn(card.skill, id, ch.good);
+      events.push({ type: "eventAnswered", id, result: ch.result });
+      return yes();
+    }
+    case "cancelCharge": {
+      const at = s.charges.findIndex((x) => x.id === cmd.id && x.canCancel);
+      if (at < 0) return no("That cannot be canceled.");
+      const [x] = s.charges.splice(at, 1) as [Charge];
+      if (x.startsIn > 0) learn("value", `canceled ${x.id}`, true);
+      return yes();
+    }
+    case "openAccount": {
+      if (!isOpen(s, "bank")) return no("The bank is not open yet.");
+      if (!c.banks[cmd.bank]) return no("Unknown bank.");
+      if (s.bank === cmd.bank) return no("You already bank there.");
+      const net = (id: string) => { const m = bankMonth(s, c, id); return m.interest - m.fee; };
+      learn("bank", s.bank ? "switching banks" : "choosing a bank", Object.keys(c.banks).every((id) => net(cmd.bank) >= net(id)));
+      s.bank = cmd.bank;
+      return yes();
+    }
+    case "setInsurance": {
+      if (!isOpen(s, "insurance")) return no("Insurance is not open yet.");
+      if (s.surprise && cmd.on) return no("Insurance has to be in place before something breaks.");
+      s.insured = cmd.on;
+      return yes();
+    }
+    case "buyShares": {
+      if (!isOpen(s, cmd.id === "fund" ? "invest" : "companies")) return no("That is not open yet.");
+      if (cmd.id !== "fund" && !c.companies[cmd.id]) return no("Unknown company.");
+      if (!Number.isInteger(cmd.n) || cmd.n < 1) return no("Pick at least one share.");
+      const cost = price(s, cmd.id) * cmd.n;
+      if (cost > s.cash) return no("Not enough spending money.");
+      const h = (s.shares[cmd.id] ??= { n: 0, paid: 0 });
+      h.n += cmd.n; h.paid += cost; s.cash -= cost; note(-cost, "Bought shares"); safetyFirst();
+      return yes();
+    }
+    case "sellShares": {
+      const h = s.shares[cmd.id];
+      if (!h || !Number.isInteger(cmd.n) || cmd.n < 1 || cmd.n > h.n) return no("You do not own that many.");
+      const got = price(s, cmd.id) * cmd.n, basis = Math.round(h.paid * cmd.n / h.n);
+      h.n -= cmd.n; h.paid -= basis; if (!h.n) delete s.shares[cmd.id];
+      s.tax.other += got - basis; s.cash += got; note(got, "Sold shares");
+      return yes();
+    }
+    case "buyBond": {
+      if (!isOpen(s, "invest")) return no("That is not open yet.");
+      if (s.bonds.length >= RULES.bond.most) return no("The town has no more bonds for you right now.");
+      if (s.cash < RULES.bond.price) return no("Not enough spending money.");
+      s.cash -= RULES.bond.price; s.bonds.push(RULES.bond.months); note(-RULES.bond.price, "Bought a town bond"); safetyFirst();
+      return yes();
+    }
+    case "buyBed": {
+      const g = RULES.garden;
+      if (s.beds.length >= g.most) return no("The garden is full.");
+      if (s.cash < g.bedCost) return no("Not enough spending money.");
+      s.cash -= g.bedCost; s.beds.push(null); note(-g.bedCost, "Garden bed");
+      return yes();
+    }
+    case "plant": {
+      const crop = c.crops[cmd.crop];
+      if (!crop) return no("Unknown seed.");
+      if (s.beds[cmd.bed] !== null) return no("That bed is not empty.");
+      if (s.cash < crop.seed) return no("Not enough spending money.");
+      s.cash -= crop.seed; note(-crop.seed, `${crop.name} seeds`);
+      s.beds[cmd.bed] = { crop: cmd.crop, left: crop.months, hurt: false };
+      return yes();
+    }
+    case "harvest": {
+      const b = s.beds[cmd.bed];
+      if (!b || b.left > 0) return no("Nothing is ready there.");
+      const crop = c.crops[b.crop]!, k = (s.stock[b.crop] ??= { n: 0, cost: 0 });
+      k.n += b.hurt ? Math.ceil(crop.yield / 2) : crop.yield; k.cost += crop.seed; s.beds[cmd.bed] = null;
+      return yes();
+    }
+    case "openStand": {
+      if (!isOpen(s, "stand")) return no("The market opens next month.");
+      if (s.marketDone) return no("Market day is once a month.");
+      const crops = Object.keys(s.stock), st = RULES.stand, flyers = cmd.flyers ? st.flyers : 0;
+      if (!crops.length) return no("Harvest something to sell first.");
+      if (!crops.every((id) => Number.isInteger(cmd.prices[id]) && cmd.prices[id]! >= 1)) return no("Every crop needs a price.");
+      if (s.cash < st.booth + flyers) return no("Not enough spending money for the booth.");
+      const visits: Market["visits"] = []; let revenue = 0, seeds = 0;
+      const people = st.customers + Math.floor(roll(s) * 4) + s.boost + s.regulars + (cmd.flyers ? st.flyerCustomers : 0);
+      for (let i = 0; i < people; i++) {
+        const id = crops[Math.floor(roll(s) * crops.length)]!, crop = c.crops[id]!, k = s.stock[id];
+        const max = Math.max(1, Math.round(crop.fair * (0.6 + roll(s)))), want = 1 + Math.floor(roll(s) * crop.most), p = cmd.prices[id]!;
+        if (p > max) { visits.push({ crop: id, max, n: 0, why: "price" }); continue; }
+        if (!k || !k.n) { visits.push({ crop: id, max, n: 0, why: "gone" }); continue; }
+        const n = Math.min(want, k.n), part = Math.round(k.cost * n / k.n);
+        k.n -= n; k.cost -= part; seeds += part; revenue += n * p; if (!k.n) delete s.stock[id];
+        visits.push({ crop: id, max, n, why: "bought" });
+      }
+      // Fair prices bring people back. High prices send them away.
+      const shoppers = visits.filter((v) => v.why !== "gone"), happy = shoppers.filter((v) => v.why === "bought").length;
+      const change = !happy ? -2 : happy >= shoppers.length * 0.6 ? 2 : happy >= shoppers.length * 0.35 ? 1 : -2;
+      s.regulars = Math.min(st.mostRegulars, Math.max(0, s.regulars + change));
+      const profit = revenue - seeds - st.booth - flyers;
+      s.cash += revenue - st.booth - flyers; note(revenue, "Market sales"); note(-st.booth, "Booth"); note(-flyers, "Flyers");
+      s.earned += Math.max(0, revenue - st.booth - flyers); if (isOpen(s, "taxes")) s.tax.other += profit;
+      learn("business", `selling ${crops.sort().join(" and ")}`, profit > 0);
+      s.market = { visits, revenue, seeds, booth: st.booth, flyers, profit, regulars: change }; s.marketDone = true; s.boost = 0;
+      return yes();
+    }
+    case "fish": {
+      if (s.bait < 1) return no("You are out of bait until next month.");
+      s.bait--;
+      if (!cmd.hooked) return yes();
+      const all = Object.entries(c.fish); let at = roll(s) * all.reduce((a, [, f]) => a + f.weight, 0), got = all[0]![0];
+      for (const [id, f] of all) { at -= f.weight; if (at < 0) { got = id; break; } }
+      const f = c.fish[got]!, first = !s.fishBook[got];
+      if (!f.junk) { s.bucket[got] = (s.bucket[got] ?? 0) + 1; s.fishBook[got] = (s.fishBook[got] ?? 0) + 1; }
+      events.push({ type: "caught", fish: got, first: first && !f.junk });
+      if (!s.fishPrize && all.every(([id, x]) => x.junk || s.fishBook[id])) { s.fishPrize = true; events.push({ type: "fishPrize", item: c.fishPrize }); gain(c.fishPrize); }
+      return yes();
+    }
+    case "sellFish": {
+      const got = Object.entries(s.bucket).reduce((a, [id, n]) => a + c.fish[id]!.value * n, 0);
+      if (!got) return no("Your bucket is empty.");
+      s.bucket = {}; s.cash += got; s.earned += got; if (isOpen(s, "taxes")) s.tax.other += got; note(got, "Sold fish");
+      return yes();
+    }
+    case "talk": {
+      const f = s.friends[cmd.who];
+      if (!f) return no("Nobody is there.");
+      if (!f.talked) { f.talked = true; f.points++; thank(cmd.who); }
+      return yes();
+    }
+    case "giveCrop": {
+      const f = s.friends[cmd.who], k = s.stock[cmd.crop];
+      if (!f) return no("Nobody is there.");
+      if (f.given) return no("One present a month is plenty.");
+      if (!k) return no("You have none of those.");
+      k.cost -= Math.round(k.cost / k.n); if (!--k.n) delete s.stock[cmd.crop];
+      f.given = true; f.points += c.friends[cmd.who]!.likes === cmd.crop ? 3 : 1; thank(cmd.who);
+      return yes();
+    }
+    case "endMonth": {
+      endMonth();
+      return yes();
+    }
+  }
+
+  function thank(who: string) {
+    const f = s.friends[who]!, item = c.friends[who]!.gift;
+    if (f.thanked || f.points < RULES.friendAt) return;
+    f.thanked = true; events.push({ type: "friendGift", who, item }); gain(item);
+  }
+
+  /** Investing works best with a safety jar. Counted once a month. */
+  function safetyFirst() {
+    if (!s.evidence.some((e) => e.situation === "safety money first" && e.month === s.month)) learn("invest", "safety money first", s.jars.safety >= 200);
+  }
+
+  function run(e: Effect, label: string) {
+    if (e.cash && e.cash > 0) { s.cash += e.cash; note(e.cash, label); }
+    if (e.cash && e.cash < 0) lose(-e.cash, label);
+    if (e.jar) { s.jars[e.jar.id] += e.jar.amount; note(e.jar.amount, label); }
+    if (e.bill) {
+      const { insurable, amount } = e.bill, covered = !!insurable && s.insured;
+      if (insurable) learn("risk", s.event ?? label, covered || s.jars.safety >= amount);
+      s.extras.push({ label: covered ? e.bill.label + ", your share" : e.bill.label, amount: covered ? Math.min(amount, RULES.insurance.youPay) : amount });
+    }
+    if (e.town && !s.town.includes(e.town)) s.town.push(e.town);
+    if (e.charge && !s.charges.some((x) => x.id === e.charge!.id)) s.charges.push({ ...e.charge });
+    if (e.customers) s.boost += e.customers;
+    if (e.later) s.later.push({ ...e.later });
+    if (e.item) gain(e.item);
+  }
+
+  function endMonth() {
+    const due = billsDue(s, c), setAside = s.jars.bills >= due, extra = due > c.bills.reduce((a, b) => a + b.amount, 0);
+    const repay = s.owed > 0 ? repayment(s) : 0, safetyBefore = s.jars.safety;
+    let left = due - pull("bills", due);
+    left -= pull("cash", left);
+    const safetyUsed = pull("safety", left); left -= safetyUsed;
+    const goalUsed = pull("goal", left); left -= goalUsed;
+    note(-(due - left), "Bills");
+    s.owed = Math.min(RULES.maxOwed, s.owed - repay + left);
+    if (left) s.goalClean = false;
+
+    s.extras = [];
+    learn("budget", extra ? "a month with extra bills" : "a normal month", left === 0);
+    learn("needs", s.spent > 0 ? "a month with shopping" : "a month without shopping", setAside);
+    if (s.jars.goal >= s.goalJarStart + 50) learn("saving", "adding to the goal jar", left === 0);
+    if (s.surprise) learn("surprise", s.surprise, left === 0 && (safetyBefore > 0 || s.insured));
+
+    const grown: string[] = [];
+    const ended = s.month, news: string[] = [], add = (n: number, why: string) => { s.cash += n; note(n, why); };
+
+    // The bank pays interest on what is still saved, and may charge a fee.
+    let interest = 0, fee = 0;
+    if (s.bank) {
+      ({ interest, fee } = bankMonth(s, c, s.bank));
+      s.jars.safety += interest; note(interest, "Interest"); s.tax.other += interest;
+      let owe = fee; owe -= pull("safety", owe); owe -= pull("goal", owe); owe -= pull("cash", owe); fee -= owe; note(-fee, "Bank fee");
+      if (interest || fee) learn("bank", "interest beats the fee", interest > fee);
+    }
+
+    // Bonds pay a set amount. Share prices move, and nobody knows which way.
+    const bondPay = s.bonds.length * RULES.bond.pays, back = s.bonds.filter((m) => m === 1).length * RULES.bond.price;
+    s.bonds = s.bonds.filter((m) => m > 1).map((m) => m - 1);
+    if (bondPay) { add(bondPay, "Bond payment"); s.tax.other += bondPay; }
+    if (back) { add(back, "Bond paid back"); news.push(`A town bond finished. The town paid back your $${back}.`); }
+    const own = Object.keys(s.shares);
+    if (own.length) {
+      learn("invest", "spreading it out", own.includes("fund") || own.length >= 3);
+      if (own.some((id) => price(s, id) < price(s, id, 1))) learn("invest", "staying calm after a drop", true);
+    }
+    const bell = () => (roll(s) + roll(s) + roll(s) + roll(s) - 2) * 1.732, market = 0.012 + bell() * 0.04;
+    for (const h of Object.values(s.prices)) { h.push(Math.max(300, Math.round(h.at(-1)! * (1 + market + bell() * 0.08)))); if (h.length > 12) h.shift(); }
+
+    // The garden grows. Fresh food left over from market day does not keep.
+    for (const [id, k] of Object.entries(s.stock)) if (!c.crops[id]!.keeps) { grown.push(`${k.n} ${c.crops[id]!.name.toLowerCase()} went bad before you sold them.`); delete s.stock[id]; }
+    const hurt = new Set<string>();
+    for (const b of s.beds) if (b && b.left > 0) { b.left--; if (!b.hurt && roll(s) < c.crops[b.crop]!.risk) { b.hurt = true; hurt.add(b.crop); } }
+    for (const id of hurt) grown.push(c.crops[id]!.harm);
+    const ready = s.beds.filter((b) => b && b.left === 0).length;
+    if (ready) grown.push(ready === 1 ? "One garden bed is ready to pick." : `${ready} garden beds are ready to pick.`);
+    s.marketDone = false; s.bait = RULES.bait; for (const f of Object.values(s.friends)) f.talked = f.given = false;
+
+    // Tax time: compare what was taken from pay with what is really owed.
+    if (s.tax.gross && ended % RULES.taxEvery === 0) {
+      const owe = Math.max(0, Math.round((s.tax.gross + s.tax.other) * RULES.taxRate / 100)), refund = s.tax.withheld - owe;
+      if (refund >= 0) { add(refund, "Tax refund"); news.push(`Tax time. $${s.tax.withheld} was taken from your pay and you owed $${owe}. Your refund is $${refund}.`); }
+      else { news.push(`Tax time. $${s.tax.withheld} was taken from your pay and you owed $${owe}, because your other income is taxed too. You still owe $${-refund}.`); lose(-refund, "Tax still owed"); }
+      s.tax = { gross: 0, withheld: 0, other: 0 };
+    }
+    const taxPaid = s.monthTax; s.monthTax = 0;
+    s.month++; s.shiftsLeft = RULES.shifts; s.surprise = null;
+    s.charges = s.charges.flatMap((x) => x.startsIn > 0 ? [{ ...x, startsIn: x.startsIn - 1 }] : x.months === 1 ? [] : [{ ...x, months: x.months < 0 ? -1 : x.months - 1 }]);
+    const waiting = s.later; s.later = [];
+    for (const l of waiting) {
+      if (l.inMonths > 1) { s.later.push({ ...l, inMonths: l.inMonths - 1 }); continue; }
+      const hit = roll(s) < l.chance;
+      news.push(hit ? l.text : l.elseText);
+      if (hit && l.amount > 0) { s.cash += l.amount; note(l.amount, l.text); }
+      if (hit && l.amount < 0) lose(-l.amount, l.text);
+    }
+    s.report = { month: ended, earned: s.earned, spent: s.spent, bills: due, short: left, safetyUsed, goalUsed, interest, fee, bondPay, taxPaid, worth: worth(s), news: [...news, ...grown].filter(Boolean), total: total(s) };
+    s.earned = s.spent = 0; s.goalJarStart = s.jars.goal;
+    events.push({ type: "monthEnded", month: ended });
+  }
+}
+
+function pickEvent(s: GameState, c: Content): string | null {
+  const all = Object.entries(c.events);
+  const fixed = all.find(([id, e]) => e.onlyMonth === s.month && !s.seen.includes(id));
+  if (fixed) return fixed[0];
+  const recent = s.seen.slice(-6);
+  const open = all.filter(([id, e]) => e.onlyMonth === undefined && s.month >= e.fromMonth && !recent.includes(id) && !(e.unlessHas && has(s, e.unlessHas)));
+  if (!open.length) return null;
+  // Prefer a situation that practices something the player has not learned yet.
+  const useful = open.filter(([, e]) => e.skill && !skillStatus(s, e.skill).learned);
+  const pool = useful.length && roll(s) < 0.6 ? useful : open;
+  return pool[Math.floor(roll(s) * pool.length)]![0];
+}
+
+/** Reads any older save. Returns null if it cannot be used, so the app can start fresh. */
+export function loadSave(raw: unknown, c: Content): GameState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, any>;
+  if (o.v === 2 || o.v === 3 || o.v === 4 || o.v === 5) {
+    const s = { ...newGame(1, "gaming", c), ...o, v: 5 } as GameState;
+    for (const id of Object.keys(c.companies)) s.prices[id] ??= [c.companies[id]!.start * 100];
+    const known = Array.isArray(s.placed) && Array.isArray(s.owned) && [...s.owned, ...s.placed.map((p) => p.item)].every((i) => c.items[i]);
+    return known && c.goals[s.goal] && Number.isInteger(s.cash) ? s : null;
+  }
+  if (o.v === 1) {
+    const s = newGame(1, "gaming", c);
+    s.month = o.month ?? 1; s.cash = o.cash ?? 200; s.shiftsLeft = o.left ?? 4;
+    s.owned = (o.own ?? []).filter((i: string) => c.items[i]);
+    s.placed = (o.placed ?? []).filter((p: any) => c.items[p.k]).map((p: any) => ({ item: p.k, x: p.x, z: p.z, r: p.r }));
+    if (!goalMissing(s, c).length) s.goalsDone.push("gaming");
+    return s;
+  }
+  return null;
+}

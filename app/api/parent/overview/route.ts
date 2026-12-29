@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   children,
   rewardRequests,
@@ -15,12 +15,12 @@ export async function GET() {
     return fail(auth.status, auth.message);
   }
 
-  const managedChildren = await db.query.children.findMany({
+  const managedChildren = await getDb().query.children.findMany({
     where: eq(children.parentUserId, auth.context.userId),
     orderBy: [desc(children.createdAt)],
   });
 
-  const [pendingApprovals] = await db
+  const [pendingApprovals] = await getDb()
     .select({ total: count() })
     .from(rewardRequests)
     .where(
@@ -30,7 +30,7 @@ export async function GET() {
       )
     );
 
-  const [activeRewards] = await db
+  const [activeRewards] = await getDb()
     .select({ total: count() })
     .from(rewards)
     .where(
@@ -41,7 +41,7 @@ export async function GET() {
   const recentTransactions =
     childIds.length === 0
       ? []
-      : await db.query.walletTransactions.findMany({
+      : await getDb().query.walletTransactions.findMany({
           where: inArray(walletTransactions.childId, childIds),
           orderBy: [desc(walletTransactions.createdAt)],
           limit: 20,

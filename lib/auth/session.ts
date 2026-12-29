@@ -1,6 +1,6 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -22,7 +22,7 @@ export async function getAuthUserContext(): Promise<AuthUserContext | null> {
     return null;
   }
 
-  const profile = await db.query.profiles.findFirst({
+  const profile = await getDb().query.profiles.findFirst({
     where: eq(profiles.userId, user.id),
   });
 

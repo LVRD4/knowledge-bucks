@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { children, walletTransactions } from "@/lib/db/schema";
 
 const paramSchema = z.object({
@@ -23,7 +23,7 @@ export async function GET(
     return fail(400, "Invalid child ID.");
   }
 
-  const child = await db.query.children.findFirst({
+  const child = await getDb().query.children.findFirst({
     where: and(
       eq(children.id, parsedParams.data.childId),
       eq(children.parentUserId, auth.context.userId)
@@ -34,7 +34,7 @@ export async function GET(
     return fail(404, "Child not found.");
   }
 
-  const transactions = await db.query.walletTransactions.findMany({
+  const transactions = await getDb().query.walletTransactions.findMany({
     where: eq(walletTransactions.childId, child.id),
     orderBy: [desc(walletTransactions.createdAt)],
     limit: 50,

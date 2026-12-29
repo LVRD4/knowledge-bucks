@@ -7,7 +7,7 @@ const schema = z.object({
   databaseUrl: z.string().min(1),
 });
 
-export const env = schema.parse({
+const read = () => ({
   supabaseUrl:
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL,
   supabasePublishableKey:
@@ -21,3 +21,15 @@ export const env = schema.parse({
     process.env.POSTGRES_URL ??
     process.env.POSTGRES_PRISMA_URL,
 });
+
+let cached: z.infer<typeof schema> | undefined;
+
+/** Checked on first use, not on import, so the game builds and runs without Supabase. */
+export function getEnv() {
+  return (cached ??= schema.parse(read()));
+}
+
+/** False when the Supabase settings are missing or invalid. */
+export function isBackendConfigured() {
+  return cached !== undefined || schema.safeParse(read()).success;
+}

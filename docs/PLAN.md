@@ -1,0 +1,60 @@
+# Where the project stands
+
+Written December 28, 2026. Update this file when a decision changes. `ARCHITECTURE.md` has the technical design and the build order.
+
+## Goal
+
+A game children want to play without being told to, that parents trust, and that teaches money skills they can use. Inspired by the freedom of Roblox and the warmth of Animal Crossing, with its own characters and art.
+
+## Decisions
+
+| Decision | Reason |
+| --- | --- |
+| Ages 10 to 12 first | Four age groups would be four different games |
+| One currency and no XP | Children should think about money, not scoring |
+| The player ends each month | Nothing goes wrong while they are away |
+| Walk view and god view | Walking makes earning feel real; the view from above is for planning |
+| Real rewards from parents will link to a skill learned | Avoids exchange rates, inflation and paying children to learn |
+| Next.js on Vercel, with Drizzle and Supabase kept from the first version | One app to deploy, and accounts are ready when the legal work is done |
+| Saves stay on the device for now, then go online too | Online saves need the privacy review first. See `ARCHITECTURE.md` |
+| Keep a parent portal, rebuilt around this game | Skills learned, family goals and questions to talk about, not points |
+| Start fresh on Supabase | No accounts or data from the first version need to be kept |
+| Rules kept apart from the screens | The 3D can change without touching the money |
+| No gambling, loot boxes, streaks, ads or paid advantages | Trust |
+
+## Built
+
+- Three jobs (delivery, sorting, checkout), fishing with a fish book, four room goals, furniture placing
+- Jars for bills, goal and safety; payment plan after a short month; 20 event cards
+- Garden, market stand with regular customers, friendships with three neighbors
+- Bank (month 2), taxes (month 4), insurance, bonds and a fund (month 5), single companies (month 7)
+- Runs as a Next.js app. The font is served from our own site, so the game makes no outside calls
+- A browser test that plays month 1 at phone width
+- From the first version, waiting to be replaced: the parent portal, its API routes and its tables. They still use the old K-Bucks points and are not linked from the game
+- Notebook with ten money skills, "try this month again", saves on the device
+
+## Not tested yet
+
+- Any real phone: smoothness, joystick, belt speed, reeling
+- Any child. Before adding much more, watch five children aged 10 to 12 play. Go on if three ask for another month.
+- Months 2 and later in a browser. The automated playthrough covers month 1 only.
+
+## Next
+
+The build order in `ARCHITECTURE.md` comes first: Vercel preview, installable web app, phone and child testing, then Supabase and the parent portal. After that, or alongside it, new things to play:
+
+1. Fix what phone testing finds.
+2. Credit and loans: a cart loan, a credit card and a trust score that rises with on-time payments.
+3. More town projects, each bringing a neighbor, job or story.
+4. A smoothie shop job that can later become a business the player owns.
+5. Certificates of deposit and inflation. Then owning a home and retirement, for ages 12 and up.
+
+## Before accounts or a family pilot
+
+- Children's privacy law (COPPA) applies once data is collected from children under 13. Get a children's privacy lawyer to review consent and the privacy notice first.
+- Do not turn on the old parent portal for real families. Its Children page stores a child's name and age.
+- The server must run the same `packages/sim` code. The browser sends commands, never balances.
+
+## If the island moves to React Three Fiber
+
+Replace `render.js`, `island.js` and the frame code in `main.js`, all in `packages/game/js`. Do it only for a clear need, such as animated characters or a much bigger world.

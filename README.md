@@ -1,50 +1,45 @@
 # Knowledge Bucks
 
-A financial literacy app for kids, managed by parents. Kids work through money lessons and quizzes to earn K-Bucks, a practice currency, and spend them on real rewards their parents set up and approve.
+A life-simulation game that teaches children aged 10 to 12 how money works. It is a Next.js app, with Drizzle and Supabase ready for parent accounts.
 
-## Features
-- **Curriculum:** 5 levels, 20 lessons, and 141 questions, with a capstone quiz closing each level
-- **Kid experience:** learning roadmap, lessons, quizzes, a K-Bucks wallet, and reward requests
-- **Parent dashboard:** child profiles, rewards, approval of reward requests, and progress insights
-- **Security:** Supabase Auth with Postgres row-level security, so each parent sees only their own family's data
+## Run it
 
-## Stack
-- Next.js App Router (`next@16`), TypeScript
-- Supabase Auth + Postgres
-- Drizzle ORM + Drizzle Kit migrations
+You need Node 22 (`nvm use` picks it up).
 
-## Local setup
-1. Copy `.env.example` to `.env` and fill real values.
-2. Run:
-   ```bash
-   npm install
-   npm run db:migrate
-   npm run curriculum:sql
-   npm run dev
-   ```
-3. Apply curriculum seed with your preferred SQL client:
-   ```bash
-   psql "$POSTGRES_URL" -f supabase/seed-curriculum.sql
-   ```
+    npm install
+    npm run dev            # opens at http://localhost:3000
+    npm test               # money rules, plus thousands of random games
+    npm run test:browser   # builds, then plays month 1 at phone width. Needs Chrome
+    npm run balance        # how different money habits play out
+    npm run garden         # what each crop, price and garden size earns
+    npm run lint
+    npm run build          # checks the content, then builds for production
 
-## Database + API docs
-- API contract: `docs/api-contract.md`
-- Database workflow: `docs/database-workflow.md`
+The game needs no settings. The parent area does: copy `.env.example` to `.env`, fill it in, then run `npm run db:migrate`. Without those settings, `/parent` and `/sign-in` go back to the game.
 
-## Curriculum Content Layout
-```text
-Source of truth:
-- src/types/curriculum.ts
-- src/lib/curriculum/seed-data.ts
+The parent area is still the first version and will be replaced. See `ARCHITECTURE.md`.
 
-Database model (normalized):
-- curriculum_levels
-- curriculum_lessons
-- curriculum_questions
+## Put it on Vercel
 
-Generated SQL seed:
-- supabase/seed-curriculum.sql
+Import the repository and deploy. Vercel detects Next.js, and no build settings are needed. Add the variables from `.env.example` only when you want the parent area on.
 
-Helpers for loading content:
-- src/lib/curriculum/queries.ts
-```
+## Where things are
+
+| Folder | What it does |
+| --- | --- |
+| `packages/sim` | The money rules. One function, `apply(state, command, content)`. No screen code. |
+| `packages/content` | Furniture, goals, event cards, characters and skills. Change the game's words and prices here. |
+| `packages/game` | The island, walk and god views, mini games and all the screens. Plain JavaScript and WebGL 2. |
+| `app/(game)` | The page the game runs in, at `/play`. `/` goes there too. |
+| `tests/browser` | The month 1 playthrough. |
+| `app/(parents)` | Parent sign-in and portal, from the first version. |
+| `app/api`, `lib` | API routes, Supabase sign-in and the Drizzle database code. |
+| `drizzle`, `supabase` | Migrations and the lesson seed. |
+| `scripts` | Content, balance and garden checks, and the lesson seed generator. |
+
+## Good to know
+
+- Saves stay on the player's device. The game has no accounts, tracking or outside network calls.
+- The mini games are in `packages/game/js/games.js`. Each one ends with a score from 0 to 100, and `RULES.jobs` in `packages/sim` decides what that score pays.
+- After changing a price or event, run `npm test` and `npm run balance`. After changing a crop, run `npm run garden`.
+- Decisions and next steps: `docs/PLAN.md`. Technical design and build order: `ARCHITECTURE.md`. API: `docs/api-contract.md`. Database: `docs/database-workflow.md`.

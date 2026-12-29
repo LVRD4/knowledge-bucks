@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   assessmentAttempts,
   assessmentOptions,
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     return fail(400, "Invalid assessment submission.", parsed.error.flatten());
   }
 
-  const child = await db.query.children.findFirst({
+  const child = await getDb().query.children.findFirst({
     where: and(
       eq(children.id, parsed.data.childId),
       eq(children.parentUserId, auth.context.userId)
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   const optionIds = parsed.data.answers.map((entry) => entry.optionId);
 
-  const options = await db
+  const options = await getDb()
     .select({
       id: assessmentOptions.id,
       questionId: assessmentOptions.questionId,
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
   const pointsAwarded = score * 10;
 
-  const [attempt] = await db.transaction(async (tx) => {
+  const [attempt] = await getDb().transaction(async (tx) => {
     const [createdAttempt] = await tx
       .insert(assessmentAttempts)
       .values({

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { rewardRequests } from "@/lib/db/schema";
 
 const paramSchema = z.object({
@@ -34,7 +34,7 @@ export async function PATCH(
     return fail(400, "Invalid update payload.", parsedBody.error.flatten());
   }
 
-  const [updated] = await db
+  const [updated] = await getDb()
     .update(rewardRequests)
     .set({
       status: parsedBody.data.status,

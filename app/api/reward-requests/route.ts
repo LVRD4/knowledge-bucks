@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { children, rewardRequests, rewards } from "@/lib/db/schema";
 
 const createRequestSchema = z.object({
@@ -17,7 +17,7 @@ export async function GET() {
     return fail(auth.status, auth.message);
   }
 
-  const rows = await db
+  const rows = await getDb()
     .select({
       id: rewardRequests.id,
       status: rewardRequests.status,
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     return fail(400, "Invalid reward request payload.", parsed.error.flatten());
   }
 
-  const child = await db.query.children.findFirst({
+  const child = await getDb().query.children.findFirst({
     where: and(
       eq(children.id, parsed.data.childId),
       eq(children.parentUserId, auth.context.userId)
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     return fail(404, "Child not found.");
   }
 
-  const reward = await db.query.rewards.findFirst({
+  const reward = await getDb().query.rewards.findFirst({
     where: and(
       eq(rewards.id, parsed.data.rewardId),
       eq(rewards.parentUserId, auth.context.userId),
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     return fail(404, "Reward not found or inactive.");
   }
 
-  const [created] = await db
+  const [created] = await getDb()
     .insert(rewardRequests)
     .values({
       parentUserId: auth.context.userId,
