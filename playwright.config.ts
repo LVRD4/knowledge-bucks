@@ -14,6 +14,8 @@ export default defineConfig({
     // The Chrome already on the machine, so there is nothing extra to download.
     channel: "chrome",
     viewport: { width: 390, height: 844 },
+    // A step that cannot find its button fails here, not at the end of the whole test.
+    actionTimeout: 20_000,
     hasTouch: true,
     isMobile: true,
     screenshot: "only-on-failure",

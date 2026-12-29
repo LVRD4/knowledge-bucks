@@ -234,9 +234,10 @@ const render=()=>{const dpr=min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.cli
   if(blend>.3&&!hold)pin(U.x,2.3,U.z,'#ffffff');
   if(path.length&&U.view==='god'){glow(.8);path.forEach((p,i)=>i%2||box(p.x,.08,p.z,.35,.04,.35,'#ffffff'));glow(0)}
   upload(live,LIVE);draw([still,live],CAM.m,w,h);
-  const spot=(b,x,y,z,on)=>{const p=on?project(x,y,z):null,ok=p&&p[0]>60&&p[0]<W-60&&p[1]>150&&p[1]<H-90;b.style.visibility=ok?'visible':'hidden';if(ok)b.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`};
+  // `keep` holds a label at the edge of the screen instead of hiding it there.
+  const spot=(b,x,y,z,on,keep)=>{const p=on?project(x,y,z):null;if(p&&keep)p[0]=clamp(p[0],61,W-61);const ok=p&&p[0]>60&&p[0]<W-60&&p[1]>150&&p[1]<H-90;b.style.visibility=ok?'visible':'hidden';if(ok)b.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`};
   for(const k in SPOTS){const s=SPOTS[k];spot(lab[k],s.x,s.ly,s.lz,!hold&&!(k==='home'&&(inHome()||(U.view==='god'&&zoom<.7))))}
-  const d=U.parcel>=0?doorOf(U.parcel):SPOTS.home;spot(lab.drop,d.x,4.9,d.z,U.parcel>=0&&!hold)};
+  const d=U.parcel>=0?doorOf(U.parcel):SPOTS.home;spot(lab.drop,d.x,4.9,d.z,U.parcel>=0&&!hold,U.view==='god')};
 let last=0,acc=0,run=true;const frame=t=>{if(!run)return;const dt=min(.05,(t-last)/1000||.016);last=t;update(dt);render();acc+=dt;if(acc>.12){acc=0;ui()}requestAnimationFrame(frame)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 window.town={update,render,ui,route,setView,get G(){return G},get U(){return U},npc:NPC,stop(){run=false}};
