@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { children } from "@/lib/db/schema";
 
 const createChildSchema = z.object({
@@ -17,7 +17,7 @@ export async function GET() {
     return fail(auth.status, auth.message);
   }
 
-  const rows = await db.query.children.findMany({
+  const rows = await getDb().query.children.findMany({
     where: eq(children.parentUserId, auth.context.userId),
     orderBy: [desc(children.createdAt)],
   });
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return fail(400, "Invalid child profile payload.", parsed.error.flatten());
   }
 
-  const [child] = await db
+  const [child] = await getDb()
     .insert(children)
     .values({
       parentUserId: auth.context.userId,

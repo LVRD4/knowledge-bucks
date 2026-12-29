@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   curriculumLessons,
   curriculumLevels,
@@ -70,12 +70,12 @@ function toLessonSeed(
 }
 
 export async function getAllCurriculumLevels(): Promise<CurriculumLevelSeed[]> {
-  const levels = await db.query.curriculumLevels.findMany({
+  const levels = await getDb().query.curriculumLevels.findMany({
     where: eq(curriculumLevels.isActive, true),
     orderBy: [asc(curriculumLevels.levelNumber)],
   });
 
-  const lessons = await db.query.curriculumLessons.findMany({
+  const lessons = await getDb().query.curriculumLessons.findMany({
     where: eq(curriculumLessons.isActive, true),
     orderBy: [asc(curriculumLessons.levelNumber), asc(curriculumLessons.sortOrder)],
   });
@@ -107,7 +107,7 @@ export async function getAllCurriculumLevels(): Promise<CurriculumLevelSeed[]> {
 export async function getLessonsForLevel(
   levelNumber: number
 ): Promise<Array<Omit<CurriculumLessonSeed, "questions">>> {
-  const lessons = await db.query.curriculumLessons.findMany({
+  const lessons = await getDb().query.curriculumLessons.findMany({
     where: and(
       eq(curriculumLessons.levelNumber, levelNumber),
       eq(curriculumLessons.isActive, true)
@@ -121,7 +121,7 @@ export async function getLessonsForLevel(
 export async function getLessonWithQuestions(
   lessonSlug: string
 ): Promise<CurriculumLessonWithQuestions | null> {
-  const lesson = await db.query.curriculumLessons.findFirst({
+  const lesson = await getDb().query.curriculumLessons.findFirst({
     where: and(
       eq(curriculumLessons.slug, lessonSlug),
       eq(curriculumLessons.isActive, true)
@@ -132,7 +132,7 @@ export async function getLessonWithQuestions(
     return null;
   }
 
-  const questions = await db.query.curriculumQuestions.findMany({
+  const questions = await getDb().query.curriculumQuestions.findMany({
     where: and(
       eq(curriculumQuestions.lessonId, lesson.id),
       eq(curriculumQuestions.isActive, true)
@@ -149,7 +149,7 @@ export async function getLessonWithQuestions(
 export async function getCapstoneQuizWithQuestions(
   levelNumber: number
 ): Promise<CurriculumLessonWithQuestions | null> {
-  const capstone = await db.query.curriculumLessons.findFirst({
+  const capstone = await getDb().query.curriculumLessons.findFirst({
     where: and(
       eq(curriculumLessons.levelNumber, levelNumber),
       eq(curriculumLessons.type, "capstone_quiz"),
@@ -161,7 +161,7 @@ export async function getCapstoneQuizWithQuestions(
     return null;
   }
 
-  const questions = await db.query.curriculumQuestions.findMany({
+  const questions = await getDb().query.curriculumQuestions.findMany({
     where: and(
       eq(curriculumQuestions.lessonId, capstone.id),
       eq(curriculumQuestions.isActive, true)
@@ -178,7 +178,7 @@ export async function getCapstoneQuizWithQuestions(
 export async function getLessonWithAnswerKey(
   lessonSlug: string
 ): Promise<CurriculumLessonSeed | null> {
-  const lesson = await db.query.curriculumLessons.findFirst({
+  const lesson = await getDb().query.curriculumLessons.findFirst({
     where: and(
       eq(curriculumLessons.slug, lessonSlug),
       eq(curriculumLessons.isActive, true)
@@ -189,7 +189,7 @@ export async function getLessonWithAnswerKey(
     return null;
   }
 
-  const questions = await db.query.curriculumQuestions.findMany({
+  const questions = await getDb().query.curriculumQuestions.findMany({
     where: and(
       eq(curriculumQuestions.lessonId, lesson.id),
       eq(curriculumQuestions.isActive, true)
@@ -206,7 +206,7 @@ export async function getLessonWithAnswerKey(
 export async function getCapstoneQuizWithAnswerKey(
   levelNumber: number
 ): Promise<CurriculumLessonSeed | null> {
-  const capstone = await db.query.curriculumLessons.findFirst({
+  const capstone = await getDb().query.curriculumLessons.findFirst({
     where: and(
       eq(curriculumLessons.levelNumber, levelNumber),
       eq(curriculumLessons.type, "capstone_quiz"),
@@ -218,7 +218,7 @@ export async function getCapstoneQuizWithAnswerKey(
     return null;
   }
 
-  const questions = await db.query.curriculumQuestions.findMany({
+  const questions = await getDb().query.curriculumQuestions.findMany({
     where: and(
       eq(curriculumQuestions.lessonId, capstone.id),
       eq(curriculumQuestions.isActive, true)

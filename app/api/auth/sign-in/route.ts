@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { ok, fail } from "@/lib/api/http";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return fail(401, "Invalid email or password.");
   }
 
-  const profile = await db.query.profiles.findFirst({
+  const profile = await getDb().query.profiles.findFirst({
     where: eq(profiles.userId, data.user.id),
   });
 

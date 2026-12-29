@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { rewards } from "@/lib/db/schema";
 
 const paramSchema = z.object({
@@ -32,7 +32,7 @@ export async function PATCH(
     return fail(400, "Invalid reward update payload.", parsedBody.error.flatten());
   }
 
-  const [reward] = await db
+  const [reward] = await getDb()
     .update(rewards)
     .set({
       ...parsedBody.data,
@@ -60,7 +60,7 @@ export async function DELETE(
   const parsedParams = paramSchema.safeParse(await params);
   if (!parsedParams.success) return fail(400, "Invalid reward ID.");
 
-  const [reward] = await db
+  const [reward] = await getDb()
     .update(rewards)
     .set({
       isActive: false,

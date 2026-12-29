@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { assessmentOptions, assessmentQuestions } from "@/lib/db/schema";
 
 const querySchema = z.object({
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       )
     : eq(assessmentQuestions.isActive, true);
 
-  const rows = await db
+  const rows = await getDb()
     .select({
       questionId: assessmentQuestions.id,
       topicKey: assessmentQuestions.topicKey,

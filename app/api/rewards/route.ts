@@ -2,7 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/http";
 import { requireParentContext } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { rewards } from "@/lib/db/schema";
 
 const createRewardSchema = z.object({
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
         )
       : eq(rewards.parentUserId, auth.context.userId);
 
-  const list = await db.query.rewards.findMany({
+  const list = await getDb().query.rewards.findMany({
     where: whereClause,
     orderBy: [asc(rewards.cost), desc(rewards.createdAt)],
   });
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     return fail(400, "Invalid reward payload.", parsed.error.flatten());
   }
 
-  const [reward] = await db
+  const [reward] = await getDb()
     .insert(rewards)
     .values({
       parentUserId: auth.context.userId,

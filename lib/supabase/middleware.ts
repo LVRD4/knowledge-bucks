@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { env } from "@/lib/env";
+import { getEnv } from "@/lib/env";
 
 export async function updateSupabaseSession(request: NextRequest) {
   let response = NextResponse.next({
@@ -8,8 +8,8 @@ export async function updateSupabaseSession(request: NextRequest) {
   });
 
   const supabase = createServerClient(
-    env.supabaseUrl,
-    env.supabasePublishableKey,
+    getEnv().supabaseUrl,
+    getEnv().supabasePublishableKey,
     {
       cookies: {
         getAll() {
