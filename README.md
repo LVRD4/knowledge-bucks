@@ -9,7 +9,7 @@ You need Node 22 (`nvm use` picks it up).
     npm install
     npm run dev            # opens at http://localhost:3000
     npm test               # money rules, plus thousands of random games
-    npm run test:browser   # builds, then plays month 1 at phone width. Needs Chrome
+    npm run test:browser   # builds, then plays at phone width and offline. Needs Chrome
     npm run balance        # how different money habits play out
     npm run garden         # what each crop, price and garden size earns
     npm run lint
@@ -31,7 +31,8 @@ Import the repository and deploy. Vercel detects Next.js, and no build settings 
 | `packages/content` | Furniture, goals, event cards, characters and skills. Change the game's words and prices here. |
 | `packages/game` | The island, walk and god views, mini games and all the screens. Plain JavaScript and WebGL 2. |
 | `app/(game)` | The page the game runs in, at `/play`. `/` goes there too. |
-| `tests/browser` | The month 1 playthrough. |
+| `app/manifest.ts`, `public/sw.js` | What lets a phone install the game and open it offline. |
+| `tests/browser` | The month 1 playthrough and the offline test. |
 | `app/(parents)` | Parent sign-in and portal, from the first version. |
 | `app/api`, `lib` | API routes, Supabase sign-in and the Drizzle database code. |
 | `drizzle`, `supabase` | Migrations and the lesson seed. |
@@ -39,7 +40,10 @@ Import the repository and deploy. Vercel detects Next.js, and no build settings 
 
 ## Good to know
 
+- To install it: on iPhone, open the game in Safari, then Share and Add to Home Screen. On Android, open it in Chrome, then the menu and Install app.
+- On iPhone, the installed game keeps its own save. A game started in Safari does not carry over.
+- `npm run dev` never keeps an offline copy, so you always see your latest changes.
 - Saves stay on the player's device. The game has no accounts, tracking or outside network calls.
 - The mini games are in `packages/game/js/games.js`. Each one ends with a score from 0 to 100, and `RULES.jobs` in `packages/sim` decides what that score pays.
 - After changing a price or event, run `npm test` and `npm run balance`. After changing a crop, run `npm run garden`.
-- Decisions and next steps: `docs/PLAN.md`. Technical design and build order: `ARCHITECTURE.md`. API: `docs/api-contract.md`. Database: `docs/database-workflow.md`.
+- Decisions and next steps: `docs/PLAN.md`. Mini game brief: `docs/MINI-GAMES.md`. Technical design and build order: `ARCHITECTURE.md`. API: `docs/api-contract.md`. Database: `docs/database-workflow.md`.

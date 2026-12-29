@@ -3,8 +3,8 @@ import type { GameState } from "../../packages/sim/src/types.ts";
 
 declare global {
   interface Window {
-    /** Set by packages/game. The test only reads it; everything is played by tapping. */
-    town: { readonly G: GameState };
+    /** Set by packages/game. Tests read it, and tap to play. */
+    town: { readonly G: GameState; readonly U: { x: number; z: number } };
   }
 }
 

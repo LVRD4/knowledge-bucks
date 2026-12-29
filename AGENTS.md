@@ -14,6 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `packages/sim` has no screen code, dates, network calls or `Math.random`. Random numbers come from the seed in the save.
 - Money is whole dollars. Share prices are kept in cents and traded at the rounded dollar.
 - Investing must stay honest: made-up companies, random prices, real losses, no hints about what comes next. No betting, options or borrowing to invest.
+- Borrowed money buys the cart and furniture only. It never pays bills, buys shares or becomes cash. Always show the full cost before a player borrows.
 - Write a failing test before changing a rule. The random-play tests must keep passing.
 - Words, prices and events go in `packages/content`, never in the screens.
 - Never add a second currency, streak, timer that pressures players, ad, tracker or network call to the game without asking. The game at `/play` must keep working with no Supabase settings.
@@ -26,6 +27,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Read settings through `getEnv()` and the database through `getDb()`, inside a function, never at the top of a file. A build must pass with no settings.
 - `app/(game)` and `app/(parents)` have separate root layouts, so moving between them reloads the page. The game relies on that, because its code runs once per page load.
 - `packages/game` never imports Next.js or React. `/play` never needs the server to draw it: no server actions, cookies or server data.
+- `public/sw.js` keeps only `/play` and its built files. Never let it touch the parent pages, the API or anything about a player. After changing it, check that a new version still replaces the old one.
 - Table changes go in `lib/db/schema.ts`, then `npm run db:generate`. Never edit a migration that has already run.
 
 <!-- BEGIN:nextjs-agent-upgrade -->

@@ -14,7 +14,7 @@ export const RULES = {
   room: { w: 10, d: 8 },
   timesToLearn: 3,
   /** The month each part of money life opens. */
-  opens: { bank: 2, stand: 2, taxes: 4, insurance: 5, invest: 5, companies: 7 },
+  opens: { bank: 2, stand: 2, loan: 3, card: 6, taxes: 4, insurance: 5, invest: 5, companies: 7 },
   /** Percent taken from each paycheck, and percent really owed at tax time. */
   withhold: 15, taxRate: 12, taxEvery: 6,
   garden: { beds: 2, most: 6, bedCost: 60 },
@@ -22,9 +22,17 @@ export const RULES = {
   /** Friendship points needed for a thank-you gift. */
   friendAt: 6,
   insurance: { cost: 30, youPay: 100 },
+  /** Points added at the end of a month. `credit` comes on top of `onTime` when a loan or card was paid. */
+  trust: { start: 50, onTime: 3, credit: 5, short: -10, nearLimit: -4 },
+  loan: {
+    terms: [4, 8],
+    /** Percent of the borrowed money charged for each month, by trust. Below the last line there is no loan. */
+    rates: [{ trust: 70, rate: 1 }, { trust: 50, rate: 2 }, { trust: 30, rate: 3 }],
+  },
+  card: { trust: 50, limit: 300, highTrust: 70, highLimit: 500, rate: 2, least: 20, leastPart: 10 },
   bond: { price: 100, pays: 3, months: 6, most: 5 },
 } as const;
-export const SKILLS: SkillId[] = ["needs", "saving", "budget", "surprise", "value", "bank", "business", "tax", "risk", "invest"];
+export const SKILLS: SkillId[] = ["needs", "saving", "budget", "surprise", "value", "bank", "credit", "business", "tax", "risk", "invest"];
 
 const JARS: JarId[] = ["bills", "goal", "safety"];
 const tens = (n: number) => Math.ceil(n / 10) * 10;
@@ -39,12 +47,12 @@ function roll(s: GameState): number {
 
 export function newGame(seed: number, goal: string, c: Content): GameState {
   return {
-    v: 5, rng: seed | 0, month: 1, cash: RULES.startCash, jars: { bills: 0, goal: 0, safety: 0 },
+    v: 6, rng: seed | 0, month: 1, cash: RULES.startCash, jars: { bills: 0, goal: 0, safety: 0 },
     shiftsLeft: RULES.shifts, owed: 0, extras: [], charges: [], later: [], event: null, seen: [],
     goal, goalsDone: [], goalClean: true, owned: [],
     placed: [{ item: "bed", x: 0, z: 0, r: 0 }, { item: "plant", x: 9, z: 0, r: 0 }],
     earned: 0, spent: 0, goalJarStart: 0, surprise: null, evidence: [], report: null,
-    bank: null, insured: false, tax: { gross: 0, withheld: 0, other: 0 }, monthTax: 0,
+    bank: null, trust: RULES.trust.start, cart: false, loan: null, card: null, insured: false, tax: { gross: 0, withheld: 0, other: 0 }, monthTax: 0,
     prices: Object.fromEntries(Object.entries(c.companies).map(([id, x]) => [id, [x.start * 100]])), shares: {}, bonds: [], town: [],
     beds: Array.from({ length: RULES.garden.beds }, () => null), stock: {}, market: null, marketDone: false, boost: 0, regulars: 0, bait: RULES.bait, bucket: {}, fishBook: {}, fishPrize: false,
     friends: Object.fromEntries(Object.keys(c.friends).map((id) => [id, { points: 0, talked: false, given: false, thanked: false }])),
@@ -60,6 +68,8 @@ export function billLines(s: GameState, c: Content): BillLine[] {
   const lines: BillLine[] = [...c.bills, ...s.extras];
   for (const x of s.charges) if (x.startsIn <= 0) lines.push({ label: x.label, amount: x.amount });
   if (s.insured) lines.push({ label: "Insurance", amount: RULES.insurance.cost });
+  if (s.loan) lines.push({ label: "Cart loan", amount: s.loan.pay });
+  if (s.card?.due) lines.push({ label: "Card, smallest payment", amount: leastPayment(s.card.due) });
   if (s.owed > 0) lines.push({ label: "Payment plan", amount: repayment(s) });
   return lines;
 }
@@ -73,7 +83,27 @@ export function price(s: GameState, id: string, back = 0): number {
   return Math.round(all.reduce((a, h) => a + at(h), 0) / all.length / 100);
 }
 export const invested = (s: GameState) => s.bonds.length * RULES.bond.price + Object.entries(s.shares).reduce((a, [id, h]) => a + h.n * price(s, id), 0);
-export const worth = (s: GameState) => total(s) + invested(s) - s.owed;
+/** What it costs to end the loan today. The interest for the months that are left is not charged. */
+export const loanPayoff = (s: GameState) => s.loan ? Math.ceil(s.loan.borrowed * s.loan.left / s.loan.months) : 0;
+export const worth = (s: GameState) => total(s) + invested(s) - s.owed - loanPayoff(s) - (s.card?.balance ?? 0);
+
+/** What a lender offers for the cart, or null if trust is too low. */
+export function loanOffer(s: GameState, c: Content, months: number): { rate: number; pay: number; total: number } | null {
+  const line = RULES.loan.rates.find((r) => s.trust >= r.trust);
+  if (!line) return null;
+  const pay = Math.ceil(c.cart.price * (100 + line.rate * months) / 100 / months);
+  return { rate: line.rate, pay, total: pay * months };
+}
+export const cardLimit = (s: GameState) => s.trust >= RULES.card.highTrust ? RULES.card.highLimit : RULES.card.limit;
+export const cardRoom = (s: GameState) => s.card && !s.owed ? Math.max(0, cardLimit(s) - s.card.balance) : 0;
+export const leastPayment = (due: number) => Math.min(due, Math.max(RULES.card.least, tens(due * RULES.card.leastPart / 100)));
+const cardInterest = (due: number) => Math.ceil(due * RULES.card.rate / 100);
+/** How long a card bill lasts, and what it costs, if only the smallest payment is ever made. */
+export function onlyMinimum(due: number): { months: number; interest: number } {
+  let months = 0, interest = 0;
+  while (due > 0) { due -= leastPayment(due); const more = cardInterest(due); due += more; interest += more; months++; }
+  return { months, interest };
+}
 export const isOpen = (s: GameState, what: keyof typeof RULES.opens) => s.month >= RULES.opens[what];
 /** What a bank would pay and charge this month for the savings the player has now. */
 export function bankMonth(s: GameState, c: Content, id: string): { interest: number; fee: number } {
@@ -146,7 +176,7 @@ export function apply(before: GameState, cmd: Command, c: Content): Result {
       if (!job) return no("Unknown job.");
       if (s.month < job.opens) return no("That job is not open yet.");
       const score = Math.min(100, Math.max(0, Math.round(Number(cmd.score) || 0)));
-      const pay: number = id === "delivery" ? RULES.pay[Math.floor(roll(s) * RULES.pay.length)]! : job.base + Math.round(job.bonus * score / 1000) * 10;
+      const pay: number = id === "delivery" ? RULES.pay[Math.floor(roll(s) * RULES.pay.length)]! + (s.cart ? c.cart.bonus : 0) : job.base + Math.round(job.bonus * score / 1000) * 10;
       let net: number = pay;
       if (isOpen(s, "taxes")) {
         const gross = Math.round(pay / (1 - RULES.withhold / 100)), held = Math.round(gross * RULES.withhold / 100);
@@ -174,6 +204,14 @@ export function apply(before: GameState, cmd: Command, c: Content): Result {
     case "buyItem": {
       const i = c.items[cmd.item];
       if (!i || i.sold === false) return no("The store does not sell that.");
+      if (cmd.card) {
+        if (!s.card) return no("You do not have a card.");
+        if (s.owed) return no("The card is on hold until your payment plan is done.");
+        if (cardRoom(s) < i.price) return no("That is over your card's limit.");
+        if (goalMissing(s, c).includes(cmd.item)) s.goalClean = false; // borrowed, not saved
+        s.card.balance += i.price; s.spent += i.price; events.push({ type: "borrowed", amount: i.price, why: i.name }); gain(cmd.item);
+        return yes();
+      }
       if (canSpendOn(s, c, cmd.item) < i.price) return no("Not enough money for that yet.");
       const fromGoal = goalMissing(s, c).includes(cmd.item) ? pull("goal", i.price) : 0;
       pull("cash", i.price - fromGoal);
@@ -234,6 +272,47 @@ export function apply(before: GameState, cmd: Command, c: Content): Result {
       const net = (id: string) => { const m = bankMonth(s, c, id); return m.interest - m.fee; };
       learn("bank", s.bank ? "switching banks" : "choosing a bank", Object.keys(c.banks).every((id) => net(cmd.bank) >= net(id)));
       s.bank = cmd.bank;
+      return yes();
+    }
+    case "buyCart": {
+      const { price: cost, name } = c.cart;
+      if (!isOpen(s, "loan")) return no("The cart is not for sale yet.");
+      if (s.cart) return no("You already have one.");
+      if (cmd.months === undefined) {
+        if (s.cash < cost) return no("Not enough spending money.");
+        s.cash -= cost; note(-cost, name);
+      } else {
+        if (!(RULES.loan.terms as readonly number[]).includes(cmd.months)) return no("The bank does not offer that.");
+        if (s.owed) return no("Finish your payment plan first.");
+        const offer = loanOffer(s, c, cmd.months);
+        if (!offer) return no("The bank needs to see more bills paid on time first.");
+        s.loan = { borrowed: cost, months: cmd.months, left: cmd.months, pay: offer.pay };
+        events.push({ type: "borrowed", amount: cost, why: name });
+      }
+      s.cart = true;
+      return yes();
+    }
+    case "payLoan": {
+      const cost = loanPayoff(s);
+      if (!s.loan) return no("You have no loan.");
+      if (s.cash < cost) return no("Not enough spending money.");
+      s.cash -= cost; s.loan = null; note(-cost, "Paid off the loan"); learn("credit", "paying a loan off early", true);
+      return yes();
+    }
+    case "openCard": {
+      if (!isOpen(s, "card")) return no("Cards are not open yet.");
+      if (s.card) return no("You already have a card.");
+      if (s.owed) return no("Finish your payment plan first.");
+      if (s.trust < RULES.card.trust) return no("The bank needs to see more bills paid on time first.");
+      s.card = { balance: 0, due: 0, billed: 0 };
+      return yes();
+    }
+    case "payCard": {
+      if (!s.card?.balance) return no("You owe nothing on a card.");
+      if (!Number.isInteger(cmd.amount) || cmd.amount < 1) return no("That amount does not work.");
+      const paid = Math.min(cmd.amount, s.card.balance);
+      if (paid > s.cash) return no("Not enough spending money.");
+      s.cash -= paid; s.card.balance -= paid; s.card.due = Math.max(0, s.card.due - paid); note(-paid, "Card payment");
       return yes();
     }
     case "setInsurance": {
@@ -396,6 +475,20 @@ export function apply(before: GameState, cmd: Command, c: Content): Result {
     s.owed = Math.min(RULES.maxOwed, s.owed - repay + left);
     if (left) s.goalClean = false;
 
+    // Lenders watch one thing: was everything paid on time?
+    const wasTrusted = s.trust, tr = RULES.trust, usedCredit = !!s.loan || !!s.card?.billed;
+    let trust = left ? tr.short : tr.onTime + (usedCredit ? tr.credit : 0), cardCost = 0;
+    if (s.loan) { learn("credit", "paying a loan on time", left === 0); if (!--s.loan.left) s.loan = null; }
+    if (s.card) {
+      const k = s.card;
+      if (k.due) { const paid = leastPayment(k.due); k.due -= paid; k.balance -= paid; }
+      if (k.billed) learn("credit", "paying the whole card bill", k.due === 0 && left === 0);
+      // Interest is charged only on an old bill that was not paid in full.
+      cardCost = cardInterest(k.due); k.balance += cardCost; k.due = k.billed = k.balance;
+      if (k.balance > cardLimit(s) / 2) trust += tr.nearLimit;
+    }
+    s.trust = Math.min(100, Math.max(0, s.trust + trust));
+
     s.extras = [];
     learn("budget", extra ? "a month with extra bills" : "a normal month", left === 0);
     learn("needs", s.spent > 0 ? "a month with shopping" : "a month without shopping", setAside);
@@ -454,7 +547,7 @@ export function apply(before: GameState, cmd: Command, c: Content): Result {
       if (hit && l.amount > 0) { s.cash += l.amount; note(l.amount, l.text); }
       if (hit && l.amount < 0) lose(-l.amount, l.text);
     }
-    s.report = { month: ended, earned: s.earned, spent: s.spent, bills: due, short: left, safetyUsed, goalUsed, interest, fee, bondPay, taxPaid, worth: worth(s), news: [...news, ...grown].filter(Boolean), total: total(s) };
+    s.report = { month: ended, earned: s.earned, spent: s.spent, bills: due, short: left, safetyUsed, goalUsed, interest, fee, bondPay, taxPaid, worth: worth(s), trust: s.trust - wasTrusted, cardInterest: cardCost, news: [...news, ...grown].filter(Boolean), total: total(s) };
     s.earned = s.spent = 0; s.goalJarStart = s.jars.goal;
     events.push({ type: "monthEnded", month: ended });
   }
@@ -477,8 +570,8 @@ function pickEvent(s: GameState, c: Content): string | null {
 export function loadSave(raw: unknown, c: Content): GameState | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, any>;
-  if (o.v === 2 || o.v === 3 || o.v === 4 || o.v === 5) {
-    const s = { ...newGame(1, "gaming", c), ...o, v: 5 } as GameState;
+  if (o.v === 2 || o.v === 3 || o.v === 4 || o.v === 5 || o.v === 6) {
+    const s = { ...newGame(1, "gaming", c), ...o, v: 6 } as GameState;
     for (const id of Object.keys(c.companies)) s.prices[id] ??= [c.companies[id]!.start * 100];
     const known = Array.isArray(s.placed) && Array.isArray(s.owned) && [...s.owned, ...s.placed.map((p) => p.item)].every((i) => c.items[i]);
     return known && c.goals[s.goal] && Number.isInteger(s.cash) ? s : null;
