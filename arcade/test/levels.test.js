@@ -49,6 +49,13 @@ for (const level of levels) {
     assert.ok(average < 75, `average ${average}`);
   });
 
+  test(`${level.id}: every round ends with a tip, and three stars always mean the ball was paid off`, () => {
+    for (const r of mixes) assert.ok(r.tip.length > 20, `roads ${r.mix.toString(2)}, rocket ${r.rocket}: no tip`);
+    const top = mixes.filter(r => r.stars === 3);
+    assert.ok(top.length > 0);
+    for (const r of top) assert.ok(r.s.freeAt > 0 && r.s.owe === 0, `still owes ${r.s.owe}`);
+  });
+
   test(`${level.id}: the coins on the last screen add up`, () => {
     for (const r of mixes) assert.equal(r.kept, r.got - r.borrowed - r.grown - r.billed - r.fees - r.rode);
   });
@@ -87,7 +94,7 @@ test('the stars and the tip tell the player what to change', () => {
   const level = levels[0], end = o => play(level, o);
   const never = end({ pay: () => false }), always = end({ pay: () => true }), best = end({ pay: i => [0, 2, 3, 5].includes(i) }), ride = end({ pay: i => [0, 2, 3, 5].includes(i), rocket: true });
   assert.ok(never.stars === 0 && always.stars === 2 && best.stars === 3, `${never.stars}, ${always.stars}, ${best.stars}`);
-  assert.match(never.tip, /top road/); assert.match(always.tip, /bill/); assert.match(ride.tip, /rocket/); assert.equal(best.tip, '');
+  assert.match(never.tip, /top road/); assert.match(always.tip, /bill/); assert.match(ride.tip, /rocket/); assert.match(best.tip, /real money/);
 });
 
 test('a crash puts back the coins and debt from the flag', () => {

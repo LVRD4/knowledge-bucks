@@ -260,9 +260,9 @@ export function createSim(level) {
 
 const coins = n => `${n} ${n === 1 ? 'coin' : 'coins'}`;
 
-/** The one change that would help most next time. Nothing to add after three stars. */
+/** The one change that would help most next time. After three stars, how to use it in real life. */
 function advice(s, level, kept) {
-  if (kept >= level.stars[2]) return '';
+  if (kept >= level.stars[2]) return 'Do the same with real money. Pay back what you owe as soon as you can. Once it is paid, it stops growing.';
   if (s.paid < level.owe) return `Take the top road early. It pays the ball, and a ball that is gone stops growing. This time it grew by ${coins(s.grown)}.`;
   if (s.rode) return `Leave the rocket alone. It put ${coins(s.rode)} on the ball.`;
   if (s.fees) return `Take the bottom road just before a bill, so the coins are in your bag. Being short cost you ${coins(s.fees)} in late fees.`;
