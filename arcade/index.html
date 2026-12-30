@@ -39,8 +39,10 @@
 <script type="module">
   import * as debtDrag from './debt-drag/game.js';
   import { levels as debtDragLevels } from './debt-drag/levels.js';
+  import * as unitPriceSlice from './unit-price-slice/game.js';
+  import { levels as unitPriceSliceLevels } from './unit-price-slice/levels.js';
 
-  const games = [{ ...debtDrag, levels: debtDragLevels }];
+  const games = [{ ...debtDrag, levels: debtDragLevels }, { ...unitPriceSlice, levels: unitPriceSliceLevels }];
   const looks = {
     Ari: { skin: '#8d5a3a', hair: '#2a1d1a', top: '#ff5a4e', leg: '#2f4d8f', shoe: '#ffffff', bag: '#ffd24d' },
     Bea: { skin: '#f0c39c', hair: '#c9602f', top: '#36a18b', leg: '#5a4632', shoe: '#ffffff', bag: '#ff8fa8', puff: 1 },

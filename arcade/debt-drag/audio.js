@@ -1,5 +1,6 @@
 /** Music and sounds for Debt Drag, made in code. The tune follows the beat the game is on. */
-const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+import { makeSynth, hz } from '../shared.js';
+
 const ROOT = [48, 43, 45, 41];
 const CHORD = [[60, 64, 67], [59, 62, 67], [60, 64, 69], [57, 60, 65]];
 // Eighth notes for four bars. 0 is a rest.
@@ -10,26 +11,7 @@ const TUNE = [
 const SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 
 export function makeAudio(random) {
-  const ctx = new AudioContext(), out = ctx.createDynamicsCompressor(), master = ctx.createGain();
-  const music = ctx.createGain(), tone = ctx.createBiquadFilter(), fx = ctx.createGain();
-  master.connect(out).connect(ctx.destination);
-  music.gain.value = 0.5; fx.gain.value = 0.7; tone.type = 'lowpass'; tone.frequency.value = 1500;
-  music.connect(tone).connect(master); fx.connect(master);
-  const noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate), data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
-
-  /** One note that slides from f to `to` and fades. */
-  const note = (bus, type, f, at, len, vol, to = f) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, at); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, at + len);
-    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(g).connect(bus); o.start(at); o.stop(at + len + 0.02);
-  };
-  const hiss = (bus, kind, f, at, len, vol) => {
-    const o = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.buffer = noise; q.type = kind; q.frequency.value = f; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(q).connect(g).connect(bus); o.start(at, random() * 0.2); o.stop(at + len);
-  };
+  const synth = makeSynth(random), { ctx, music, tone, fx, note, hiss } = synth;
 
   /** Sixteenth note number n of the song. `light` runs from 0 (heavy ball) to 1 (free). `scene` is run, roll, fly or ride. */
   const tick = (n, at, light, free, scene) => {
@@ -88,12 +70,9 @@ export function makeAudio(random) {
   };
 
   return {
-    ctx, tick,
-    play(name, value = 0) { if (ctx.state === 'running') sounds[name](ctx.currentTime, value); },
+    ...synth, tick,
+    play: synth.player(sounds),
     /** The music opens up as the ball gets lighter. */
     open(light) { tone.frequency.setTargetAtTime(700 * 22 ** light, ctx.currentTime, 0.25); },
-    duck(level) { music.gain.setTargetAtTime(level * 0.5, ctx.currentTime, 0.03); },
-    mute(on) { master.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.02); },
-    close() { ctx.close(); },
   };
 }
