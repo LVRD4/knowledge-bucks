@@ -147,19 +147,61 @@ Stop after the first step and see if children notice and like it. It is the chea
 
 - **Trip length.** With four days in a month, a seven-day trip would skip almost two months of work and bills. Either shorten trips to one to three days, or let a trip use one or two shifts however long it feels.
 
+## 5. Seeing money move, and a money log
+
+**The fun:** getting paid feels great, because you watch the money land.
+
+**What it teaches:** where money comes from, where it goes, and how to read a bank statement.
+
+### The animation
+
+- **Money in:** a green "+$310 Pay" chip flies to the jar it belongs in, the number counts up, and a coin sound plays.
+- **Money out:** a "-$90 Rug" chip leaves the jar it came from, and the number counts down. It is soft and quick, never a punishment.
+- **Moving between jars:** a chip slides from one jar to the other. It is not shown as earning or losing.
+- **Borrowed money** looks different, with its own symbol, so it never feels like income.
+- **End of the month:** the changes play one after another (bills, interest, fees, loan payment), each with its name, then the total. Under five seconds, and a tap skips it.
+- Always use a plus or minus sign and a word, never color alone. With reduced motion on, the number changes and the label appears with no flying.
+
+### The money log
+
+Opened by tapping the money bar, and from the notebook.
+
+| Month 4 | | Spending after |
+| --- | --- | --- |
+| Pay, delivery | +$310 | $1,073 |
+| Tomato seeds | -$20 | $1,053 |
+| Moved to Safety | $50 | $1,003 |
+
+- Grouped by month, newest first, with three totals at the top: money in, money out, and what was kept.
+- Buttons for All, In and Out.
+- Each line names the jar it touched.
+- "Where did it go?" adds up the month by type: bills, room, garden, borrowing costs, surprises.
+
+### How to build it
+
+- `apply()` in `packages/sim` already reports an amount and a reason for almost every change. The game shows some of them in a message and keeps none.
+- Three gaps to close: the reports do not say which jar was used, moving money between jars reports nothing, and neither does leftover goal money going back to Spending.
+- Keep the log inside the save. Then "try this month again" rewinds it too. The save version goes up, and older saves start with an empty log.
+- Dragging a jar slider sends many small changes. Join them into one line.
+- Keep every line for the last 12 months, and only the totals for older ones, so the save stays small.
+- **The test that matters:** in the random-play tests, the log must add up to the exact change in the player's money, every month. That proves no dollar moves without a reason.
+
 ## Suggested order
 
-1. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
-2. **Days in the month.** Do this before trips, because trips are counted in days.
-3. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
-4. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
-5. **Town projects.** The first two permission levels are in place by then.
-6. **Build your own home.** It needs outdoor building and somewhere for the money to go.
-7. **New land, then more islands.**
+1. **Seeing money move, and the money log.** Small, needs no decision, and improves the game children will test.
+2. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
+3. **Days in the month.** Do this before trips, because trips are counted in days.
+4. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
+5. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
+6. **Town projects.** The first two permission levels are in place by then.
+7. **Build your own home.** It needs outdoor building and somewhere for the money to go.
+8. **New land, then more islands.**
 
 **The big technical step:** the game has one island, and its shape is written into `packages/game/js/island.js`. Trips and new land both need islands described as data, so the game can load a different one. Do that once, at the start of the first trip.
 
-## Before building any of this
+## Before building the bigger ideas
+
+This does not apply to the money log or the changing sky. Those are small.
 
 - Watch five children play the current game. If they do not ask for another month, a second island will not fix it.
 - Finish the first mini game. Every new island needs one.
