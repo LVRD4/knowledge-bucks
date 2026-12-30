@@ -36,7 +36,8 @@ A game children want to play without being told to, that parents trust, and that
 - Can be put on a phone's home screen, opens full screen and plays offline. Buttons keep clear of the notch and home bar
 - Browser tests at phone width: month 1, offline play, borrowing, and the money log
 - From the first version, waiting to be replaced: the parent portal, its API routes and its tables. They still use the old K-Bucks points and are not linked from the game
-- Money that visibly moves: chips fly in and out of the money bar, and the end of the month plays one change at a time
+- Money that visibly moves: coins fly between the player and the jars, each kind of change has its own sound, and the end of the month plays one change at a time
+- Reaching a goal shows a picture of the player's own room with the new furniture in it
 - Money log: every change, why it happened and which jar it touched, by month. The tests prove it adds up to the exact change in the player's money
 - Notebook with eleven money skills, "try this month again", saves on the device
 
