@@ -147,15 +147,74 @@ Stop after the first step and see if children notice and like it. It is the chea
 
 - **Trip length.** With four days in a month, a seven-day trip would skip almost two months of work and bills. Either shorten trips to one to three days, or let a trip use one or two shifts however long it feels.
 
+## 5. Promotions
+
+**The fun:** you get good at a job, your boss notices, and you are offered a bigger one with a new badge, new things to handle and more pay.
+
+**What it teaches:** pay grows with skill and responsibility. And a raise only makes you richer if you decide where it goes.
+
+### Earning one
+
+- Each job keeps its own record. Being great at sorting does not make you a checkout lead.
+- The boss looks at your last eight shifts in that job. Six good ones, scoring 70 or more, earn the offer. Bad days are allowed, so it is never a streak.
+- The record is shown as what happened, such as "6 of your last 8 shifts went well". It is not a points bar.
+- The offer is a choice. It shows the new pay and the harder work side by side, and the player can say yes, not yet or no. It stays open.
+
+### The three levels
+
+Pay is what reaches the player for each shift, after tax.
+
+| Level | More each shift | More in a month of four shifts |
+| --- | --- | --- |
+| Starter | Today's pay | Today's pay |
+| Skilled | $20 | $80 |
+| Lead | $50 | $200 |
+
+These look small, but bills stay at $850. A lead has about $590 a month to spare instead of $390, which is half as much again.
+
+### Harder, not just faster
+
+Each level adds something new to think about, the way a bigger job does. Speeding up the same task is the boring way to make it hard.
+
+| Job | Starter | Skilled | Lead |
+| --- | --- | --- | --- |
+| Sorting | Match the label, spot torn boxes | Heavy and fragile boxes have their own rules | Two belts, and you choose which to clear first |
+| Checkout | Count out the change | Coupons and sale prices | Returns, and spotting a mistake on a receipt |
+| Delivery | One parcel at a time | Plan a route for three parcels | Some parcels are urgent or fragile, so the order matters |
+
+### What to do with a raise
+
+The first payday after a promotion asks one question: "You now make $80 more a month. Where should it go?" The player can send it to the goal jar, the safety jar or spending money. A few months later the game shows what that choice added up to. Many adults get a raise and end up with nothing extra, so this may be the best lesson in the feature.
+
+### Keeping it kind
+
+- Taking a promotion should never leave a player earning less, even while they learn the harder work. The draft pay does not promise that yet. See the decision below.
+- Nobody is fired or moved down. A player who finds the new work too hard can step back and return whenever they like.
+- Relaxed mode earns promotions the same way.
+- Shifts in other jobs never hurt a record, so players can keep mixing jobs.
+
+### How to build it
+
+1. **Sorting only.** It already gives a score. Add the record, the offer and one harder level, and see if children want it.
+2. **Checkout.** It gives a score too.
+3. **Delivery.** Its pay is random today and it has no score, so it needs a way to do well or badly first. Planning a route could be that.
+
+The record, the level and the pay live in `packages/sim`, and `finishShift` works out the wage. The mini game only gets told which level to play. The save version goes up. Run `npm run balance` before settling the pay.
+
+### Needs a decision first
+
+- **How wide the pay range is.** Good and bad shifts are up to $60 apart in sorting and $80 apart in checkout today. So with a $20 raise, a poor shift as Skilled pays less than a perfect one as Starter. Either the raises get bigger or that gap gets smaller at higher levels. A smaller gap is safer, because big raises make everything else in the game cheap.
+
 ## Suggested order
 
 1. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
 2. **Days in the month.** Do this before trips, because trips are counted in days.
-3. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
-4. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
-5. **Town projects.** The first two permission levels are in place by then.
-6. **Build your own home.** It needs outdoor building and somewhere for the money to go.
-7. **New land, then more islands.**
+3. **Promotions, starting with sorting.** The job already gives a score, and a better job is a reason to play another month. It also makes a trip easier to save for.
+4. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
+5. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
+6. **Town projects.** The first two permission levels are in place by then.
+7. **Build your own home.** It needs outdoor building and somewhere for the money to go.
+8. **New land, then more islands.**
 
 **The big technical step:** the game has one island, and its shape is written into `packages/game/js/island.js`. Trips and new land both need islands described as data, so the game can load a different one. Do that once, at the start of the first trip.
 
