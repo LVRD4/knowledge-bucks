@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini game test page</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛓️</text></svg>">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font: 500 18px/1.4 var(--font-fredoka, "Trebuchet MS"), "Trebuchet MS", sans-serif; color: #17324a; background: #fdf0c4; }
+  form { max-width: 380px; margin: 0 auto; padding: 24px 18px; display: grid; gap: 14px; }
+  h1 { margin: 0; font-size: 28px; font-weight: 600; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+  select, input[type=number], button { font: inherit; color: inherit; min-height: 44px; border-radius: 12px; border: 2px solid #17324a; background: #fff; padding: 0 12px; box-sizing: border-box; }
+  select, input[type=number] { width: 210px; }
+  input[type=checkbox] { width: 28px; height: 28px; accent-color: #36a18b; }
+  button { background: #ffd24d; font-weight: 600; min-height: 54px; }
+  #out { min-height: 3em; margin: 0; }
+  #stage { position: fixed; inset: 0; background: #bfeaf0; }
+  #leave { position: fixed; z-index: 2; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 44px; background: #fff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<form id="form">
+  <h1>Mini game test page</h1>
+  <label>Game <select name="game"></select></label>
+  <label>Level <select name="level"></select></label>
+  <label>Character <select name="look"></select></label>
+  <label>Seed <input type="number" name="seed" value="1"></label>
+  <label>Relaxed <input type="checkbox" name="relaxed"></label>
+  <label>Calm (reduced motion) <input type="checkbox" name="calm"></label>
+  <label>Sound <input type="checkbox" name="sound" checked></label>
+  <button>Play</button>
+  <p id="out" aria-live="polite"></p>
+</form>
+<div id="stage" hidden></div>
+<button id="leave" hidden>Leave</button>
+<script type="module">
+  import * as debtDrag from './debt-drag/game.js';
+  import { levels as debtDragLevels } from './debt-drag/levels.js';
+
+  const games = [{ ...debtDrag, levels: debtDragLevels }];
+  const looks = {
+    Ari: { skin: '#8d5a3a', hair: '#2a1d1a', top: '#ff5a4e', leg: '#2f4d8f', shoe: '#ffffff', bag: '#ffd24d' },
+    Bea: { skin: '#f0c39c', hair: '#c9602f', top: '#36a18b', leg: '#5a4632', shoe: '#ffffff', bag: '#ff8fa8', puff: 1 },
+    Cam: { skin: '#5f3b28', hair: '#1b1718', top: '#ffd24d', leg: '#33415c', shoe: '#ff5a4e', bag: '#58a6e8', puff: 1 },
+    Eli: { skin: '#f5d3b8', hair: '#e6b84a', top: '#7a5ad6', leg: '#2d3648', shoe: '#ffd24d', bag: '#36a18b' },
+  };
+  const $ = id => document.getElementById(id), form = $('form'), f = form.elements;
+  const fill = (select, names) => select.replaceChildren(...names.map((n, i) => new Option(n, i)));
+  const showLevels = () => fill(f.level, games[f.game.value].levels.map(l => l.name));
+  fill(f.game, games.map(g => g.info.name)); fill(f.look, Object.keys(looks)); showLevels();
+  f.calm.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  f.game.onchange = showLevels;
+
+  let stop;
+  const show = playing => { $('stage').hidden = $('leave').hidden = !playing; form.hidden = playing; };
+  const leave = text => { stop?.(); stop = null; show(false); $('out').textContent = text; };
+  $('leave').onclick = () => leave('You left, so no score was sent.');
+  form.onsubmit = e => {
+    e.preventDefault(); show(true);
+    const game = games[f.game.value];
+    stop = game.start($('stage'), {
+      level: game.levels[f.level.value], look: Object.values(looks)[f.look.value], seed: +f.seed.value,
+      relaxed: f.relaxed.checked, calm: f.calm.checked, sound: f.sound.checked,
+      done: ({ score, line }) => leave(`Score ${score}. ${line}`),
+    });
+  };
+</script>
+</body>
+</html>
