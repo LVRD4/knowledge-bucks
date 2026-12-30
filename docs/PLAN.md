@@ -53,7 +53,8 @@ The build order in `ARCHITECTURE.md` comes first: phone and child testing, then 
 2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
-5. Certificates of deposit and inflation. Then owning a home and retirement, for ages 12 and up.
+5. Money that visibly moves and a money log, then days and nights, then trips to other islands, then building on the island, then building a home. The designs and the order are in `docs/IDEAS.md`.
+6. Certificates of deposit and inflation. Then home loans and retirement, for ages 12 and up.
 
 ## Before accounts or a family pilot
 
