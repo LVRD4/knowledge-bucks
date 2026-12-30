@@ -12,6 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Money changes only inside `packages/sim`, through `apply()`. Screens never add or subtract money.
 - `packages/sim` has no screen code, dates, network calls or `Math.random`. Random numbers come from the seed in the save.
+- Every money change calls `note()` right after it, with a reason a child can read. That is what fills the money log and the flying chips. Never edit a log line once it is written.
 - Money is whole dollars. Share prices are kept in cents and traded at the rounded dollar.
 - Investing must stay honest: made-up companies, random prices, real losses, no hints about what comes next. No betting, options or borrowing to invest.
 - Borrowed money buys the cart and furniture only. It never pays bills, buys shares or becomes cash. Always show the full cost before a player borrows.

@@ -40,6 +40,15 @@ button:disabled{opacity:.5;cursor:default}
 #money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:7px 14px;text-align:start}
 #money .t{display:block}#money small{display:block;font-size:13px;color:var(--soft);line-height:1.2}#money b{font-size:19px;font-weight:600;line-height:1.15;display:block}
 #money i,.bar{display:block;height:6px;border-radius:3px;background:#dfe7ec;overflow:hidden;margin-top:3px}#money u,.bar u{display:block;height:100%;background:#36a18b;width:0}
+/* Money on the move. `lift` keeps the money bar in view above an open sheet, and out of the way of taps. */
+#fx{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.chip{position:absolute;left:0;top:0;padding:5px 13px;border-radius:999px;font-weight:600;white-space:nowrap;background:var(--paper);border:2.5px solid;box-shadow:0 3px 10px #17324a40;will-change:transform}
+.chip.in{background:#dff5e3;color:#1c6b3a}.chip.out{color:var(--ink);background:#e4ecf2}.chip.move{color:#36518a;background:#e6eefb}.chip.owe{color:#7a4a00;background:#fff3d1;border-style:dashed}
+body:has(#veil:not([hidden])) #top.lift{z-index:3}body:has(#veil:not([hidden])) #top.lift button{pointer-events:none}body:has(#veil:not([hidden])) #top.lift>div{visibility:hidden}
+.line>div:last-child{flex:none;text-align:end}.line.in b{color:#1c6b3a}.line.owe b{color:#7a4a00}.line.move b{font-weight:500;color:var(--soft)}
+.step{opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}.step.on{opacity:1;transform:none}.row.sum{border-top:2px dashed #c3d0d8!important;font-weight:600}
+.turn,.tabs,.sums{display:flex;gap:8px;align-items:center;margin-bottom:10px}.turn b{flex:1;text-align:center;font-size:18px}.turn button{width:48px;font-size:22px;padding:0}.tabs button{flex:1}
+.sums{background:#f4f8fa;border-radius:12px;padding:8px 14px}.sums div{flex:1}.sums small{display:block;font-size:13px;font-weight:400;color:var(--soft)}.sums b{font-size:19px;font-weight:600}
 .who{font-size:15px;color:var(--soft);margin:0 0 2px}
 .pick{display:grid;gap:8px}.pick button{text-align:start;padding:12px 16px}.pick small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
 .looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.looks button{display:grid;justify-items:center;gap:6px;padding:10px}.looks [aria-pressed=true]{background:var(--ink)!important;color:#fff}

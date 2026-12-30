@@ -1,11 +1,25 @@
 export type SkillId = "needs" | "saving" | "value" | "budget" | "surprise" | "bank" | "tax" | "invest" | "risk" | "business" | "credit";
 export type JarId = "bills" | "goal" | "safety";
 
+/** A place money can be: spending money, or one of the jars. */
+export type Pot = "cash" | JarId;
+/** What a change was for. The names players read are in the content. */
+export type MoneyKind = "work" | "sales" | "bank" | "invest" | "tax" | "bills" | "home" | "garden" | "cart" | "credit" | "surprise" | "move" | "borrowed";
+/** One line of the money log. `moves` is what each pot gained or lost, and `cash` is the spending money left after it. */
+export interface LogLine {
+  month: number; why: string; kind: MoneyKind; moves: Partial<Record<Pot, number>>; cash: number;
+  /** Borrowed money. It is owed, not earned, so nothing moved. */
+  owe?: number;
+}
+/** What is kept about a month once its lines are dropped. */
+export interface PastMonth { month: number; in: number; out: number }
+
 export interface Item { name: string; price: number; w: number; d: number; flat?: boolean; sold?: boolean }
 export interface Goal { name: string; items: string[] }
 
 export interface Charge { id: string; label: string; amount: number; months: number; startsIn: number; canCancel: boolean }
-export interface Later { inMonths: number; chance: number; amount: number; text: string; elseText: string }
+/** `label` is the short name for bills and the money log. The rules fill it in. */
+export interface Later { label?: string; inMonths: number; chance: number; amount: number; text: string; elseText: string }
 
 export interface Effect {
   /** Money in or out right now. If there is not enough spending money, the rest joins this month's bills. */
@@ -48,6 +62,8 @@ export interface Loan { borrowed: number; months: number; left: number; pay: num
 /** `due` is what is left of the last card bill, `billed` is what that bill was. Newer shopping is only in `balance`. */
 export interface Card { balance: number; due: number; billed: number }
 export interface Content {
+  /** What each kind of money change is called in the log. */
+  moneyKinds: Record<MoneyKind, string>;
   cart: Cart;
   crops: Record<string, Crop>;
   fish: Record<string, Fish>;
@@ -64,14 +80,14 @@ export interface Content {
 
 export interface Placed { item: string; x: number; z: number; r: number }
 export interface Evidence { skill: SkillId; situation: string; good: boolean; month: number }
-export interface BillLine { label: string; amount: number }
+export interface BillLine { label: string; amount: number; kind?: MoneyKind }
 export interface Report {
   month: number; earned: number; spent: number; bills: number; short: number;
   safetyUsed: number; goalUsed: number; interest: number; fee: number; bondPay: number; taxPaid: number; worth: number; trust: number; cardInterest: number; news: string[]; total: number;
 }
 
 export interface GameState {
-  v: 6;
+  v: 7;
   rng: number;
   month: number;
   cash: number;
@@ -123,6 +139,9 @@ export interface GameState {
   /** Every kind of fish ever caught, with how many. */
   fishBook: Record<string, number>;
   fishPrize: boolean;
+  /** Every change to the player's money, oldest first. The last 12 months are kept in full. */
+  log: LogLine[];
+  past: PastMonth[];
   friends: Record<string, { points: number; talked: boolean; given: boolean; thanked: boolean }>;
 }
 
@@ -158,7 +177,9 @@ export type Command =
   | { type: "endMonth" };
 
 export type GameEvent =
-  | { type: "money"; amount: number; why: string }
+  | { type: "money"; amount: number; why: string; kind: MoneyKind; moves: LogLine["moves"] }
+  /** Money went from one pot to another. Nothing was earned or spent. */
+  | { type: "moved"; why: string; moves: LogLine["moves"] }
   /** Bought with borrowed money, so no cash moved. */
   | { type: "borrowed"; amount: number; why: string }
   | { type: "payStub"; gross: number; tax: number; net: number }

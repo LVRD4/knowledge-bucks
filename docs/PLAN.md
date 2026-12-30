@@ -34,8 +34,10 @@ A game children want to play without being told to, that parents trust, and that
 - Bank (month 2), taxes (month 4), insurance, bonds and a fund (month 5), single companies (month 7)
 - Runs as a Next.js app. The font is served from our own site, so the game makes no outside calls
 - Can be put on a phone's home screen, opens full screen and plays offline. Buttons keep clear of the notch and home bar
-- Browser tests that play month 1 at phone width and open the game offline
+- Browser tests at phone width: month 1, offline play, borrowing, and the money log
 - From the first version, waiting to be replaced: the parent portal, its API routes and its tables. They still use the old K-Bucks points and are not linked from the game
+- Money that visibly moves: chips fly in and out of the money bar, and the end of the month plays one change at a time
+- Money log: every change, why it happened and which jar it touched, by month. The tests prove it adds up to the exact change in the player's money
 - Notebook with eleven money skills, "try this month again", saves on the device
 
 ## Not tested yet
@@ -53,7 +55,7 @@ The build order in `ARCHITECTURE.md` comes first: phone and child testing, then 
 2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
-5. Money that visibly moves and a money log, then days and nights, then trips to other islands, then building on the island, then building a home. The designs and the order are in `docs/IDEAS.md`.
+5. Days and nights, then trips to other islands, then building on the island, then building a home. The designs and the order are in `docs/IDEAS.md`.
 6. Certificates of deposit and inflation. Then home loans and retirement, for ages 12 and up.
 
 ## Before accounts or a family pilot

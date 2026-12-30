@@ -51,6 +51,7 @@ test("borrowing for the cart, and paying with a card", async ({ page }) => {
   await test.step("the month report shows trust going up", async () => {
     await page.locator("#end").tap();
     await tap("End month");
+    await tap("Next");
     await expect(sheet).toContainText("Trust score");
     await expect(sheet).toContainText(/Up \d+ this month/);
     await tap(/^Start month 7/);

@@ -1,16 +1,17 @@
 // Connects the money rules (engine/) to the island on screen.
 // Money is only ever changed by do_(), which calls apply() from the rules.
-import {apply,cardLimit,cardRoom,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,invested,isOpen,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
+import {apply,cardLimit,cardRoom,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
 import {content,looks,people,skills} from '../../content/src/index.ts';
 import {at,box,ball,cyl,cv,draw,glow,LIVE,look,mesh,mul,STILL,upload} from './render.js';
 import {buildWorld,BEDS,doorOf,drawBed,drawCart,drawStock,drawTown,furn,hits as blocked,HOME,HOUSES,person,solids,SPOTS} from './island.js';
 
 import {play,setSound} from './sound.js';
+import {amountOf,clearMoney,hold as holdMoney,playRows,setupMoney,showMoney,shown,signed,usd} from './money.js';
 import {checkout,fishing,sort} from './games.js';
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const {sin,cos,abs,min,max,hypot,PI,floor,round,atan2,tan,exp,log}=Math,clamp=(v,a,b)=>max(a,min(b,v));
-const usd=n=>(n<0?'−$':'$')+abs(n).toLocaleString('en-US'),low=s=>s.toLowerCase(),s_=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const low=s=>s.toLowerCase(),s_=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const ITEMS=content.items,itemName=k=>/'s /.test(ITEMS[k].name)?ITEMS[k].name:low(ITEMS[k].name),GOALS=content.goals;
 
 /* ---------- State and saving ---------- */
@@ -24,7 +25,8 @@ const save=()=>{try{localStorage.setItem('kb-game',JSON.stringify(pack()))}catch
 if(!unpack(read('kb-game'))){const old=loadSave(read('kb-proto'),content);if(old)G=old}
 if(!monthStart)monthStart=structuredClone(G);
 setSound(U.sound);
-const do_=cmd=>{const r=apply(G,cmd,content);if(!r.ok){say(r.error);play('no');return null}G=r.state;for(const e of r.events){if(e.type==='goalReached'){play('win');later(()=>goalSheet(e.goal))}if(e.type==='fishPrize'){play('win');later(()=>sheet(`<h2>Your fish book is full</h2><p>You caught all six kinds. The harbor gives you the <b>${low(ITEMS[e.item].name)}</b>. Place it in god view.</p><div class="end"><button class="hot" data-x>Thank you</button></div>`))}if(e.type==='friendGift'){play('win');later(()=>giftSheet(e.who,e.item))}}save();ui();return r.events};
+// `quiet` skips the flying chips, for sliders and for the end of the month, which has its own.
+const do_=(cmd,quiet)=>{const r=apply(G,cmd,content);if(!r.ok){say(r.error);play('no');return null}G=r.state;if(!quiet)showMoney(r.events);for(const e of r.events){if(e.type==='goalReached'){play('win');later(()=>goalSheet(e.goal))}if(e.type==='fishPrize'){play('win');later(()=>sheet(`<h2>Your fish book is full</h2><p>You caught all six kinds. The harbor gives you the <b>${low(ITEMS[e.item].name)}</b>. Place it in god view.</p><div class="end"><button class="hot" data-x>Thank you</button></div>`))}if(e.type==='friendGift'){play('win');later(()=>giftSheet(e.who,e.item))}}save();ui();return r.events};
 
 /* ---------- Views, movement, walking routes ---------- */
 const still=mesh(),live=mesh();buildWorld();upload(still,STILL);
@@ -72,8 +74,24 @@ const goalSheet=id=>{const n=GOALS[id].name;sheet(`<h2>${n} complete</h2><p>You 
 
 const jarSheet=()=>{const due=billsDue(G,content),cost=goalCost(G,content),J=[['bills','Bills',`${usd(due)} is due when the month ends`],['goal','Goal',cost?`${GOALS[G.goal].name}: ${usd(cost)} to go`:'Goal reached'],['safety','Safety','For repairs and other surprises']],bk=content.banks[G.bank];
   sheet(`<h2>Your money</h2><p class="big"><span>Spending</span><b id="jcash">${usd(G.cash)}</b></p>${J.map(([id,n,t])=>`<div class="jar"><label for="j-${id}"><span>${n}<small>${t}</small></span><b id="o-${id}">${usd(G.jars[id])}</b></label><input type="range" id="j-${id}" min="0" step="10" max="${G.jars[id]+G.cash}" value="${G.jars[id]}"></div>`).join('')}
-  ${bk?`<p>Kept at ${bk.name}. Your goal and safety jars are savings and earn ${bk.rate}% a month.</p>`:''}${invested(G)?`<p>Invested: <b>${usd(invested(G))}</b>. This can go up or down.</p>`:''}${G.owed?`<p>You owe ${usd(G.owed)} from a short month. A part of it is added to each month's bills.</p>`:''}${G.card?.balance?`<p>You owe ${usd(G.card.balance)} on your card. You can pay it at the bank.</p>`:''}<div class="end"><button data-do="fill" ${G.cash&&G.jars.bills<due?'':'disabled'}>Fill bills first</button><button class="hot" data-x>Done</button></div><h3>This month's bills</h3>${billLines(G,content).map(b=>row(b.label,`<b>${usd(b.amount)}</b>`)).join('')}`,{fill:()=>{do_({type:'fillBills'});jarSheet()}});
-  for(const[id]of J)$('j-'+id).oninput=e=>{do_({type:'setJar',jar:id,amount:+e.target.value});$('jcash').textContent=usd(G.cash);for(const[k]of J){$('o-'+k).textContent=usd(G.jars[k]);$('j-'+k).max=G.jars[k]+G.cash;$('j-'+k).value=G.jars[k]}}};
+  ${bk?`<p>Kept at ${bk.name}. Your goal and safety jars are savings and earn ${bk.rate}% a month.</p>`:''}${invested(G)?`<p>Invested: <b>${usd(invested(G))}</b>. This can go up or down.</p>`:''}${G.owed?`<p>You owe ${usd(G.owed)} from a short month. A part of it is added to each month's bills.</p>`:''}${G.card?.balance?`<p>You owe ${usd(G.card.balance)} on your card. You can pay it at the bank.</p>`:''}${row('Money log','<button data-do="log">Look</button>','Everything that came in and went out')}<div class="end"><button data-do="fill" ${G.cash&&G.jars.bills<due?'':'disabled'}>Fill bills first</button><button class="hot" data-x>Done</button></div><h3>This month's bills</h3>${billLines(G,content).map(b=>row(b.label,`<b>${usd(b.amount)}</b>`)).join('')}`,{fill:()=>{do_({type:'fillBills'});jarSheet()},log:()=>logSheet()});
+  for(const[id]of J)$('j-'+id).oninput=e=>{do_({type:'setJar',jar:id,amount:+e.target.value},true);$('jcash').textContent=usd(G.cash);for(const[k]of J){$('o-'+k).textContent=usd(G.jars[k]);$('j-'+k).max=G.jars[k]+G.cash;$('j-'+k).value=G.jars[k]}}};
+
+/* ---------- Money log ---------- */
+const POT={cash:'Spending',bills:'Bills',goal:'Goal',safety:'Safety'},both=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}`;
+// Which pots a change touched, in words.
+const potWords=l=>{if(l.owe)return'You owe this. It is not money you earned.';const pots=s=>both(Object.keys(l.moves).filter(k=>l.moves[k]*s>0).map(k=>POT[k])),from=pots(-1),to=pots(1);return from&&to?`From ${from} to ${to}`:from?`From ${from}`:`To ${to}`};
+const logRow=(l,cls='',after)=>{const n=lineAmount({moves:l.moves||{}}),kind=l.owe?'owe':l.kind==='move'?'move':n>0?'in':'out',amount=l.owe?`Owe ${usd(l.owe)}`:kind==='move'?usd(max(...Object.values(l.moves))):signed(n);
+  return`<div class="row line ${kind} ${cls}"><div>${l.why}<small>${potWords(l)}</small></div><div><b>${amount}</b>${after&&l.moves.cash?`<small>Spending ${usd(l.cash)}</small>`:''}</div></div>`};
+const logSheet=(month=G.month,only='all')=>{const m=monthMoney(G,month),first=G.log[0]?.month??G.month,kept=m.in-m.out,kinds=Object.entries(m.kinds).sort((a,b)=>b[1]-a[1]);
+  const list=G.log.filter(l=>l.month===month&&(only==='all'||(only==='in'?lineAmount(l)>0:lineAmount(l)<0))).reverse();
+  sheet(`<h2>Money log</h2><div class="turn"><button data-do="go" data-v="${month-1}" aria-label="The month before" ${month>first?'':'disabled'}>‹</button><b>Month ${month}${month===G.month?', so far':''}</b><button data-do="go" data-v="${month+1}" aria-label="The month after" ${month<G.month?'':'disabled'}>›</button></div>
+  <div class="sums"><div><small>Came in</small><b>${usd(m.in)}</b></div><div><small>Went out</small><b>${usd(m.out)}</b></div><div><small>${kept<0?'Used up':'Kept'}</small><b>${usd(abs(kept))}</b></div></div>
+  <div class="tabs">${[['all','All'],['in','In'],['out','Out']].map(([k,n])=>`<button data-do="only" data-v="${k}" aria-pressed="${k===only}">${n}</button>`).join('')}</div>
+  ${list.map(l=>logRow(l,'',true)).join('')||`<p>${only==='all'?'Nothing has happened to your money yet this month.':only==='in'?'No money came in.':'No money went out.'}</p>`}
+  ${kinds.length?`<h3>Where did it go?</h3>${kinds.map(([k,n])=>`<div class="row"><div style="flex:1">${content.moneyKinds[k]}${k==='invest'?'<small>Still yours, as shares or bonds. It can go up or down.</small>':''}<span class="bar"><u style="width:${n/m.out*100}%"></u></span></div><b>${usd(n)}</b></div>`).join('')}`:''}
+  ${G.past.length&&month===first?`<h3>Older months</h3>${[...G.past].reverse().map(p=>row(`Month ${p.month}`,`<span>${usd(p.in)} in, ${usd(p.out)} out</span>`)).join('')}`:month===first&&first>1&&!G.past.length?'<p><small>The log starts here. Earlier months were played before it existed.</small></p>':''}
+  <div class="end"><button data-do="jars">My jars</button><button class="hot" data-x>Done</button></div>`,{go:v=>logSheet(+v,only),only:v=>{const t=$('sheet').scrollTop;logSheet(month,v);$('sheet').scrollTop=t},jars:()=>jarSheet()})};
 
 const shopSheet=()=>{const need=goalMissing(G,content),list=Object.entries(ITEMS).filter(([,i])=>i.sold!==false).sort((a,b)=>need.includes(b[0])-need.includes(a[0]));
   sheet(`<h2>Furniture store</h2><p>Spending ${usd(G.cash)}, goal jar ${usd(G.jars.goal)}. The goal jar pays for goal items.${G.card?` Your card can take ${usd(cardRoom(G))} more.`:''}</p>${G.shiftsLeft?row('Work the checkout',G.month>=RULES.jobs.checkout.opens?`<button data-do="work" ${U.parcel>=0?'disabled':''}>Start</button>`:`<span>Month ${RULES.jobs.checkout.opens}</span>`,`Give the right change. Pays ${range('checkout')}, by how well you do.${best('checkout')}`):''}${list.map(([k,i])=>row(i.name,`<span class="two">${G.card&&cardRoom(G)>=i.price?`<button data-do="c" data-v="${k}" aria-label="Pay for the ${low(i.name)} with your card">Card</button>`:''}<button data-do="b" data-v="${k}" class="${canSpendOn(G,content,k)>=i.price?'hot':''}" ${canSpendOn(G,content,k)>=i.price?'':'disabled'}>${usd(i.price)}</button></span>`,need.includes(k)?'For your goal':has(G,k)?'You have one':'')).join('')}<div class="end"><button data-x>Done</button></div>`,{b:buy,c:cardBuy,work:()=>playJob('checkout')})};
@@ -85,7 +103,12 @@ const buy=k=>{const i=ITEMS[k],fromCash=max(0,i.price-(goalMissing(G,content).in
 
 const cardSheet=()=>{const e=content.events[G.event];if(!e)return;play('card');sheet(`<p class="who">${e.speaker}</p><h2>${e.title}</h2><p>${e.text}</p><div class="pick">${e.choices.map(c=>`<button data-do="c" data-v="${c.id}">${c.label}</button>`).join('')}</div>`,{c:v=>{const c=e.choices.find(q=>q.id===v);do_({type:'answerEvent',choice:v});sheet(`<p class="who">${e.speaker}</p><h2>${c.label}</h2><p>${c.result}</p><div class="end"><button class="hot" data-x>OK</button></div>`)}},true)};
 
-const endSheet=()=>{const due=billsDue(G,content),left=G.shiftsLeft;sheet(`<h2>End month ${G.month}?</h2><p>${left?`You can still work ${s_(left,'more shift')}.`:'All your shifts are done.'} Bills are ${usd(due)} and your bills jar has ${usd(G.jars.bills)}.${G.jars.bills<due?' The rest comes from spending money, then safety, then goal.':''}</p><div class="end"><button data-x>Keep playing</button><button class="hot" data-do="go">End month</button></div>`,{go:()=>{if(hold)stow();U.parcel=-1;do_({type:'endMonth'});monthStart=structuredClone(G);play('month');reportSheet()}})};
+const endSheet=()=>{const due=billsDue(G,content),left=G.shiftsLeft;sheet(`<h2>End month ${G.month}?</h2><p>${left?`You can still work ${s_(left,'more shift')}.`:'All your shifts are done.'} Bills are ${usd(due)} and your bills jar has ${usd(G.jars.bills)}.${G.jars.bills<due?' The rest comes from spending money, then safety, then goal.':''}</p><div class="end"><button data-x>Keep playing</button><button class="hot" data-do="go">End month</button></div>`,{go:()=>{if(hold)stow();U.parcel=-1;clearMoney();const ev=do_({type:'endMonth'},true);if(!ev)return;monthStart=structuredClone(G);play('month');closeSheet(ev)}})};
+// Every change at the end of the month, one after another. A tap shows the rest at once.
+const closeSheet=ev=>{const list=ev.filter(e=>e.type==='money'||e.type==='borrowed');if(!list.length)return reportSheet();
+  const all=list.reduce((a,e)=>a+amountOf(e),0);let over=false,end=()=>{};list.forEach(holdMoney);ui();
+  sheet(`<h2>End of month ${G.report.month}</h2>${list.map(e=>logRow(e.type==='borrowed'?{...e,owe:e.amount}:e,'step')).join('')}<div class="row step sum"><div>All together</div><b>${all?signed(all):usd(0)}</b></div><div class="end"><button class="hot" data-do="go">Skip</button></div>`,{go:()=>{if(over){clearMoney();reportSheet()}else end()}},true);
+  end=playRows([...$('sheet').querySelectorAll('.step')],list,{tick:e=>play(amountOf(e)>0?'coin':'tick'),done:()=>{over=true;$('sheet').querySelector('[data-do=go]').textContent='Next'}})};
 const NEW={2:'The furniture store needs help at the checkout. The market is open, so you can sell what you grow. The bank is open too, south of the houses.',3:'The bank makes loans now, and the depot has an electric cart for sale. Go to the bank to see both, and your trust score.',4:'You are on the payroll now. Tax comes out of each paycheck, and you see it on your pay stub.',5:'The bank sells insurance, and the investment office is open. It sells town bonds and a fund.',6:'You can ask the bank for a credit card. It is easy to use and easy to get wrong, so read how the bill works first.',7:'You can now buy shares in single companies at the investment office.'};
 const reportSheet=()=>{const r=G.report,story=[];
   if(r.short)story.push(`You were ${usd(r.short)} short. Your home and furniture are safe. You will pay it back a little each month.`);
@@ -100,10 +123,11 @@ const noteSheet=()=>{const next=[...SKILLS].sort((a,b)=>skillStatus(G,a).good-sk
   sheet(`<h2>Notebook</h2><h3>Money skills</h3>${SKILLS.map(k=>{const q=skillStatus(G,k),n=min(3,q.good);return`<div class="row"><div style="flex:1">${skills[k].name}<small>${skills[k].about}</small><span class="bar"><u style="width:${q.learned?100:n/3*90}%"></u></span></div><span>${q.learned?'Learned':q.seen?`${n} of 3`:'Not yet'}</span></div>`}).join('')}
   <h3>Talk about it at home</h3><p>${skills[next].ask}</p>${G.charges.length?`<h3>Monthly payments</h3>${G.charges.map(x=>row(x.label,x.canCancel?`<button data-do="cancel" data-v="${x.id}">Cancel</button>`:`<b>${usd(x.amount)}</b>`,`${usd(x.amount)} a month${x.startsIn>0?', starts next month':x.months>0?`, ${s_(x.months,'payment')} left`:''}`)).join('')}`:''}
   <h3>Neighbors</h3>${Object.keys(G.friends).map(id=>row(people[id].name,hearts(G.friends[id]),G.friends[id].thanked?'Good friends':'Talk and give presents to become friends')).join('')}${isOpen(G,'loan')?row('Trust score',`<b>${G.trust} of 100</b>`,'Goes up when every bill is paid on time'):''}${row('Everything you have',`<b>${usd(worth(G))}</b>`,'Jars and investments, minus what you owe')}
+  ${row('Money log','<button data-do="log">Look</button>','Everything that came in and went out')}
   <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
-  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
-   snd:()=>{U.sound=!U.sound;setSound(U.sound);noteSheet()},redo:()=>{hold=null;G=structuredClone(monthStart);U.parcel=-1;unstick();shut();say(`Back to the start of month ${G.month}.`)},
-   new:()=>sheet('<h2>Start over?</h2><p>This clears your room, money and skills on this device.</p><div class="end"><button data-do="n">Keep my game</button><button class="hot" data-do="y">Start over</button></div>',{n:noteSheet,y:()=>{hold=null;G=newGame(Date.now()%1e9|0,'gaming',content);const snd=U.sound;U={...freshU(),sound:snd};monthStart=structuredClone(G);after=null;setView('walk');welcome()}})})};
+  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
+   snd:()=>{U.sound=!U.sound;setSound(U.sound);noteSheet()},redo:()=>{hold=null;clearMoney();G=structuredClone(monthStart);U.parcel=-1;unstick();shut();say(`Back to the start of month ${G.month}.`)},
+   new:()=>sheet('<h2>Start over?</h2><p>This clears your room, money and skills on this device.</p><div class="end"><button data-do="n">Keep my game</button><button class="hot" data-do="y">Start over</button></div>',{n:noteSheet,y:()=>{hold=null;clearMoney();G=newGame(Date.now()%1e9|0,'gaming',content);const snd=U.sound;U={...freshU(),sound:snd};monthStart=structuredClone(G);after=null;setView('walk');welcome()}})})};
 
 $('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('sheet').dataset.must)shut()});
 
@@ -199,9 +223,13 @@ const lab={};for(const[k,n]of[['home','Home'],['depot','Parcel depot'],['store',
 const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
 // Labels stay between the bars at the top and bottom, wherever the notch pushes them.
 let topEdge=150,footEdge=90;
+// The numbers in the bar follow the chips, so they can trail the real ones for a moment.
+const paintMoney=()=>{const due=billsDue(G,content),cost=goalCost(G,content),bills=shown('bills',G.jars.bills),goal=shown('goal',G.jars.goal);
+  put('mcash',usd(shown('cash',G.cash)));put('mbills',usd(bills));put('mgoal',usd(goal));put('msafe',usd(shown('safety',G.jars.safety)));$('pbills').style.width=min(100,bills/due*100)+'%';$('pgoal').style.width=(cost?min(100,goal/cost*100):100)+'%'};
+setupMoney({calm,paint:paintMoney});
 function ui(){topEdge=$('top').getBoundingClientRect().bottom+15;if(!$('foot').hidden)footEdge=innerHeight-$('foot').getBoundingClientRect().top+20;
   const god=U.view==='god',due=billsDue(G,content),cost=goalCost(G,content);
-  put('mcash',usd(G.cash));put('mbills',usd(G.jars.bills));put('mgoal',usd(G.jars.goal));put('msafe',usd(G.jars.safety));$('pbills').style.width=min(100,G.jars.bills/due*100)+'%';$('pgoal').style.width=(cost?min(100,G.jars.goal/cost*100):100)+'%';
+  paintMoney();
   $('money').setAttribute('aria-label',`Open money jars. Spending ${usd(G.cash)}. Bills ${usd(G.jars.bills)} of ${usd(due)}. Goal ${usd(G.jars.goal)} of ${usd(cost)}. Safety ${usd(G.jars.safety)}.`);
   put('goal',goalText());put('end',`End month ${G.month}`);$('end').classList.toggle('hot',!G.shiftsLeft&&!G.event);
   $('vwalk').setAttribute('aria-pressed',!god);$('vgod').setAttribute('aria-pressed',god);$('stick').hidden=god;$('zoom').hidden=!god;$('tools').hidden=!hold;$('foot').hidden=!!hold;

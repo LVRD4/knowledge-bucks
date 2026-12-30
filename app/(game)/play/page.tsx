@@ -47,6 +47,7 @@ export default function GamePage() {
       <div id="veil" hidden>
         <div id="sheet" role="dialog" aria-modal="true" tabIndex={-1} />
       </div>
+      <div id="fx" aria-hidden="true" />
       <StartGame />
     </>
   );
