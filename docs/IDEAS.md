@@ -205,22 +205,92 @@ The record, the level and the pay live in `packages/sim`, and `finishShift` work
 
 - **How wide the pay range is.** Good and bad shifts are up to $60 apart in sorting and $80 apart in checkout today. So with a $20 raise, a poor shift as Skilled pays less than a perfect one as Starter. Either the raises get bigger or that gap gets smaller at higher levels. A smaller gap is safer, because big raises make everything else in the game cheap.
 
+## 6. Money ideas you can see and touch
+
+**The problem:** the game explains money with paragraphs. "How a month works" is almost 50 words on one screen, and the trust score and town bond are nearly 40 each. A child who does not know the words "interest" or "smallest payment" gets no help, taps the red button and learns nothing.
+
+**The fun:** you move the money yourself, guess what will happen, and watch it happen.
+
+**What it teaches:** the same ideas as today, in a way a child can explain back to someone else.
+
+### The pattern for every new idea
+
+1. **See it.** A picture or a short scene, with one sentence.
+2. **Try it.** The player moves something and the picture answers.
+3. **Use it.** The real choice, with real game money, right after.
+4. **Meet it again.** A month or two later it comes back in a new story.
+
+### Ways to do it
+
+| Idea | How it works |
+| --- | --- |
+| Neighbors explain, not pages | The person at the counter talks in short speech bubbles, one idea each, with a picture. Tap for the next one |
+| Money you can move | Drag coins into jars. Bills are blocks that fill up as you cover them |
+| Guess first | "Which bank leaves you with more?" Pick one, then watch both months play out. A wrong guess costs nothing |
+| What-if sliders | Drag how much you pay each month, and watch the extra cost grow or shrink |
+| Tap a word | Money words have a dotted line under them. A tap shows a picture, one plain sentence and an example with your own money |
+| Word book | Words you have met are kept in the notebook as picture cards |
+| Teach Dez | Dez gets something wrong and asks you for help. Explaining an idea is a good way to remember it |
+| Read it to me | A speaker button reads the words aloud, for children who find reading hard |
+
+### What it could look like
+
+| Money idea | Today | Instead |
+| --- | --- | --- |
+| Jars | A paragraph after the first pay | Your pay lands as a pile of coins. You drag it into bills, goal and safety, and see what each one is for as it fills |
+| Tax | A pay stub in a sentence: $365, $55, $310 | The $365 is a stack. The town takes $55 off the top, and those coins roll to the playground they pay for |
+| Choosing a bank | Two rows of rates and fees | Put your $300 in each one and press play. Harbor Bank gives you $3. Flash Bank gives $6 and takes a $10 fee |
+| Card bill | "This takes _ months and costs _ extra" | Drag the payment. Small payments make a long line of months with a growing pile of extra coins. Paying it all makes the pile vanish |
+| Trust score | Two sentences about up and down | A bridge between you and the bank. Each bill paid on time adds a plank |
+| Profit | A list of costs | Sales coins pour in, then seeds and the booth each take their share. What is left is yours |
+| Spreading out investments | A sentence about one company and the fund | One basket or many. Shake them for a few made-up months and see how far each one swings |
+
+### Rules for the words
+
+- One idea and at most 15 words in each bubble. Two bubbles, then something to do.
+- Say the plain words first and the money word second: "The bank pays you for keeping money there. That is called interest."
+- Use the player's own numbers, not made-up examples.
+- A "Tell me more" button holds the rest, so nothing true is lost.
+
+### Limits
+
+- The full cost of borrowing always shows before the player agrees. It can become a picture, but it can't hide behind "Tell me more".
+- No scores, coins or prizes for right answers, and no failing. A wrong guess leads to seeing why.
+- Explanations can be skipped and played again from the notebook.
+- Investment examples stay random and can lose. They never hint at what a real price will do.
+- Every drag also works with taps and a keyboard. Pictures have words for screen readers, and nothing depends on color alone.
+- Reading aloud must work with no internet and send nothing out. Some browsers use online voices, so check this first, or record the lines.
+
+### How to build it
+
+1. **The first month.** Speech bubbles, dragging the first pay into jars, and tapping a word. Every player sees this part, so it matters most.
+2. **The bank and the card.** Guess first, and the payment slider. These are the hardest ideas in the game today.
+3. **Remembering.** The word book and Teach Dez.
+4. **Tax, profit and investing.** The same pieces, used again.
+
+The words and pictures for each idea live in `packages/content`. The examples ask `packages/sim` for their numbers, so a picture can never disagree with the real rules.
+
+### How to know it works
+
+Let five children play the first month, then ask "What is the safety jar for?" and "Why did your pay get smaller?" Ask again a week later. If they can say it in their own words, it works. Do this with today's version first, so there is something to compare with.
+
 ## Suggested order
 
-1. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
-2. **Days in the month.** Do this before trips, because trips are counted in days.
-3. **Promotions, starting with sorting.** The job already gives a score, and a better job is a reason to play another month. It also makes a trip easier to save for.
-4. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
-5. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
-6. **Town projects.** The first two permission levels are in place by then.
-7. **Build your own home.** It needs outdoor building and somewhere for the money to go.
-8. **New land, then more islands.**
+1. **Money ideas you can see and touch, starting with the first month.** Teaching money is what the game is for, and more features on top of text children skip will not help.
+2. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
+3. **Days in the month.** Do this before trips, because trips are counted in days.
+4. **Promotions, starting with sorting.** The job already gives a score, and a better job is a reason to play another month. It also makes a trip easier to save for.
+5. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
+6. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
+7. **Town projects.** The first two permission levels are in place by then.
+8. **Build your own home.** It needs outdoor building and somewhere for the money to go.
+9. **New land, then more islands.**
 
 **The big technical step:** the game has one island, and its shape is written into `packages/game/js/island.js`. Trips and new land both need islands described as data, so the game can load a different one. Do that once, at the start of the first trip.
 
 ## Before building the bigger ideas
 
-This does not apply to the changing sky. That one is small.
+This does not apply to the changing sky or to clearer explanations. The sky is small, and the explanations are part of what the children would be testing.
 
 - Watch five children play the current game. If they do not ask for another month, a second island will not fix it.
 - Finish the first mini game. Every new island needs one.
