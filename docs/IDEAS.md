@@ -300,7 +300,7 @@ Let five children play the first month, then ask "What is the safety jar for?" a
 ### What to build
 
 1. **Coming up. Built.** The month report ends with up to three true things about next month, such as "Your strawberries will be ready", "$90 to go for your beanbag" and "The bank starts making loans". No countdowns, and nothing is lost by waiting. The message about taking a break stays.
-2. **Mini games on the island.** Connect the two that exist, with levels, stars and personal bests. Replays use no shift and pay nothing, so nobody grinds them for money.
+2. **Mini games on the island.** Connect the two that exist, with levels, stars and personal bests. Section 10 says where they go. Replays use no shift and pay nothing, so nobody grinds them for money.
 3. **Fishing you can plan.** See below.
 4. **Neighbors with ongoing stories.** They remember what you did, such as whether you lent Dez money. They are glad to see you and never say they missed you or needed you.
 
@@ -446,21 +446,108 @@ The job, the notice and the record live in `packages/sim`, and the save version 
 - **Checkout still opens in month 2.** It is on the board from the start with "Hiring next month", so there is something to look forward to.
 - **The application waits until the first walk into work.** Choosing a job goes right after the goal, so the start of the game stays short.
 
+## 10. A home you can live in
+
+**The problem:** furniture is what players save for, and it does nothing. You can't sit on the beanbag, read a book or turn on the gaming desk. The only button inside is "Decorate". The house does not look finished either: the walls are waist-high, there is no roof, and the sky shows right behind the bookshelf.
+
+**The fun:** you come home to a real house, flop on the beanbag you saved up for, feed the fish you caught and play a game.
+
+**What it teaches:** a thing is worth what you get out of it. A $90 beanbag you use every day can be a better buy than something bigger you never touch. And waiting for something feels good when it is worth having at the end.
+
+### A whole house
+
+The walls are low today so the camera can see in. A dollhouse solves that: the house is complete from outside, and opens up when you go in.
+
+| Where you are | What you see |
+| --- | --- |
+| Outside | Full walls, a roof, a front door, windows and a chimney |
+| Inside, walking | The roof and front wall are gone. The back and side walls are full height, with windows and somewhere to hang pictures |
+| Decorating, or god view close to home | The roof lifts off, so you see the whole room |
+
+- The room keeps its size of 10 by 8, so nobody's furniture moves.
+- Later the player can choose the wall color, floor, front door and roof.
+- A bigger home (section 3) is built from the same walls, roof and door.
+
+### Everything does something
+
+Walk up to a thing and the main button says what you can do, such as "Sit" or "Play". "Decorate" moves to a smaller button beside it.
+
+| Item | What you do |
+| --- | --- |
+| Beanbag, sofa, Mrs. Park's bench | Sit down and look around. Tap to get up |
+| Gaming desk | Play the mini games you have found |
+| Bookshelf | Read. It holds the word book from section 6, and short funny stories |
+| Plant | Water it, and it perks up. It never dies |
+| Fish tank | Watch the fish from your fish book swim. Feed them |
+| Keyboard | Play notes, with a song to copy if you want one |
+| Speaker | Choose the music for your room |
+| Lamp | Turn it on and off. Best at night, once there are nights |
+| Bed | Lie down. This is a good place for "Stop for today", and later for ending the day |
+| Round table | A neighbor who is your friend comes over for a snack and a chat |
+| Dez's hat stand | Try on a hat |
+| Rug | Do a silly dance |
+
+### Limits
+
+- Using things is free, uses no shift and earns nothing. If sitting paid money, children would do it for the money.
+- No hunger, tiredness or mood bars. Nothing gets worse if you ignore it or stay away.
+- Every item gets its action, including the cheap ones. The $40 plant should make you smile too.
+- Reading is never homework: no quiz and no reward. The stories have to be good enough to read for fun.
+
+### Where the mini games live
+
+Not one place but three, each with its own job.
+
+1. **Out in town, where you find them.** Each game sits where its money idea belongs, and both finished games already name their place: Debt Drag at the bank, and Unit Price Slice at the market. The game opens in the same month as the idea it goes with. Playing it there is free for everyone.
+2. **On your gaming desk, where you replay them.** Any game you have played once shows up on the desk at home, with your stars and best score. The desk costs $380, so this makes it feel worth saving for.
+3. **In an arcade, later.** The town builds it together as a town project (section 2), once there are at least five games to fill it. Neighbors play too and have scores to beat.
+
+**Why not only the gaming desk:** a child who saves for the music studio would never see a mini game. The games teach, so nobody should have to buy furniture first.
+
+**Why not only an arcade:** with two games it would be an almost empty building, and the games would lose their link to the bank and the market.
+
+Rules for the games, wherever they are played:
+
+- Free to play, as often as you like. No tokens, tickets or energy.
+- Replays use no shift and pay nothing, as section 7 says.
+- Coins and dollars inside a mini game are not the player's money. The start and end screens say so.
+- Nothing is locked behind a score. A month or a visit opens a game, so a child who finds one hard can still try the next.
+
+### How to build it
+
+1. **Two games in town.** Add a "Play" button at the bank and the market. Both games already start and stop the same way and take the player's look, relaxed mode, calm mode and sound. Bring them into the built game files, so they work offline. Pause the island while one is open. Best scores already have a place in the save, next to the ones for sorting and checkout.
+2. **The whole house.** Draw full walls, a roof and a door in `packages/game/js/island.js`. The roof and front wall must be separate from the rest of the town, which is drawn once and never changes, so they can be hidden when you are inside. Check that the camera never gets stuck behind a wall at 390 px wide.
+3. **Sit, play and feed.** The beanbag and sofa, the gaming desk with its list of games, and the fish tank. These three show whether children care.
+4. **The rest of the furniture,** a few at a time. The bookshelf waits for the word book.
+5. **The arcade,** when there are enough games.
+
+None of this changes money, so `packages/sim` stays as it is. The words for each action and the stories go in `packages/content`.
+
+### How to know it works
+
+Watch what children do in the month after they reach their first goal. If they go home and use what they bought without being told, it works. If they buy it, look once and leave, make the furniture they have more fun before adding more.
+
+### Needs a decision first
+
+- **When Debt Drag opens.** The bank opens in month 2 and loans in month 3. Month 3 fits the lesson best. Month 2 gives children something new sooner, and shows them what debt does before they can borrow. Month 2 is the suggestion.
+- **Resting on "Stop for today".** If the bed ends the visit now and ends the day later (section 4), one button would mean two things. Pick one meaning before building it.
+
 ## Suggested order
 
 1. **The first month you can see and touch.** "Coming up", the other half of this step, is built. Teaching money is what the game is for, and confused children leave early.
 2. **Mix up the answer buttons.** Small, and it has to come before any child tests the game.
 3. **"Stop for today", and the question for home.** They give a reason to come back from any point in the month.
-4. **Connect the two finished mini games.** They are the most replayable things we have, and they are already built.
-5. **Dez's phone game as a card, bait you choose, and ideas that come back with new numbers.** All are small.
-6. **Choose your job, then promotions, starting with sorting.** Both use the same record of how each job is going. A better job is a reason to play another month. It also makes a trip easier to save for.
-7. **Days and nights, looks only.** It changes no money rules, and makes everything after it look better.
-8. **Days in the month.** Do this before trips, because trips are counted in days.
-9. **One trip to one island.** It uses the goal jar, gives players a reason to save after the rooms are finished, and is the easiest to test with children.
-10. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
-11. **Town projects.** The first two permission levels are in place by then.
-12. **Build your own home.** It needs outdoor building and somewhere for the money to go.
-13. **New land, then more islands.**
+4. **Connect the two finished mini games,** at the bank and the market (section 10). They are the most replayable things we have, and they are already built.
+5. **A whole house, then furniture you can use,** starting with the beanbag, sofa, gaming desk and fish tank (section 10). Furniture is what children save for, so it should be worth reaching.
+6. **Dez's phone game as a card, bait you choose, and ideas that come back with new numbers.** All are small.
+7. **Choose your job, then promotions, starting with sorting.** Both use the same record of how each job is going. A better job is a reason to play another month. It also makes a trip easier to save for.
+8. **Days and nights, looks only.** It changes no money rules, and makes everything after it look better.
+9. **Days in the month.** Do this before trips, because trips are counted in days.
+10. **One trip to one island.** It uses the goal jar, gives players a reason to save after the rooms are finished, and is the easiest to test with children.
+11. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
+12. **Town projects.** The first two permission levels are in place by then.
+13. **Build your own home.** It needs outdoor building and somewhere for the money to go.
+14. **New land, then more islands.**
 
 Neighbor stories can be added a little at a time alongside any of these. So can the rest of the money ideas in section 6.
 
@@ -468,7 +555,7 @@ Neighbor stories can be added a little at a time alongside any of these. So can 
 
 ## Before building the bigger ideas
 
-This does not apply to steps 1 to 5 or to the changing sky. They are small, or part of what the children would be testing.
+This does not apply to steps 1 to 6 or to the changing sky. They are small, or part of what the children would be testing.
 
 - Watch five children play the current game. If they do not ask for another month, a second island will not fix it.
 - Test the two finished mini games with the same children. Every new island needs one.

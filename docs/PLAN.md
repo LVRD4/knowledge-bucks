@@ -61,7 +61,7 @@ The build order in `ARCHITECTURE.md` comes first: phone and child testing, then 
 2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
-5. Money ideas you can see and touch instead of read. Then mixing up the answer buttons, "Stop for today" and a question for home, connecting the finished mini games, Dez's phone game and bait you choose, choosing and switching jobs, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
+5. Money ideas you can see and touch instead of read. Then mixing up the answer buttons, "Stop for today" and a question for home, connecting the finished mini games, a whole house with furniture you can use, Dez's phone game and bait you choose, choosing and switching jobs, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
 6. Certificates of deposit and inflation. Then home loans and retirement, for ages 12 and up.
 
 ## Before accounts or a family pilot
