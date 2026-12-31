@@ -24,6 +24,7 @@ A game children want to play without being told to, that parents trust, and that
 | Trust score never blocks a player for good | Paying bills on time always raises it, even with no loan |
 | Mini games come from a few engines with many levels | 50 separate games would be 50 weak games |
 | No gambling, loot boxes, streaks, ads or paid advantages | Trust |
+| Children should want to come back and be able to stop | We never measure success by minutes played. The checklist is in `docs/IDEAS.md`, section 7 |
 
 ## Built
 
@@ -40,6 +41,7 @@ A game children want to play without being told to, that parents trust, and that
 - Short scenes for planting, picking, deliveries, fishing, talking and presents. They play after the rules have run, a tap skips them, and reduced motion turns them off
 - Reaching a goal shows a picture of the player's own room with the new furniture in it
 - Money log: every change, why it happened and which jar it touched, by month. The tests prove it adds up to the exact change in the player's money
+- "Coming up" in the month report: up to three certain things ahead, such as a crop that will be ready. It never hints at prices or accidents
 - Notebook with eleven money skills, "try this month again", saves on the device
 
 ## Not tested yet
@@ -57,7 +59,7 @@ The build order in `ARCHITECTURE.md` comes first: phone and child testing, then 
 2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
-5. Money ideas you can see and touch instead of read, then days and nights, then promotions at work, then trips to other islands, then building on the island, then building a home. The designs and the order are in `docs/IDEAS.md`.
+5. Money ideas you can see and touch instead of read. Then connecting the finished mini games, Dez's phone game and bait you choose, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
 6. Certificates of deposit and inflation. Then home loans and retirement, for ages 12 and up.
 
 ## Before accounts or a family pilot

@@ -1,6 +1,6 @@
 # Future features
 
-Ideas worth building later, with enough detail to start from. Nothing here is built. The order of work is in `PLAN.md`.
+Ideas worth building later, with enough detail to start from. Nothing here is built unless it says so. The order of work is in `PLAN.md`.
 
 All prices are drafts. They assume today's game: four shifts a month pay about $1,240, bills are $850, so a player who only works shifts has about $390 a month to spare. Check any real price with `npm run balance`.
 
@@ -274,23 +274,116 @@ The words and pictures for each idea live in `packages/content`. The examples as
 
 Let five children play the first month, then ask "What is the safety jar for?" and "Why did your pay get smaller?" Ask again a week later. If they can say it in their own words, it works. Do this with today's version first, so there is something to compare with.
 
+## 7. Reasons to come back
+
+**The goal:** a child who can't wait to play again, and who can also stop. We never aim for a child who can't put it down.
+
+**Why not copy the big games:** a Bloomberg investigation (August 28, 2026) describes how top mobile games use random rewards, timers, near misses and running out of coins to sell the next few minutes of play. We have nothing to sell, so we would take on the harm and gain nothing. The game also teaches children to spot these tricks, so it cannot use them.
+
+### What we keep and what we refuse
+
+| Their tool | What we refuse | What we do instead |
+| --- | --- | --- |
+| Random rewards | Paying or grinding for a mystery prize | Surprises are free, and the player's choices change the odds |
+| Core loop | A loop that stops when you run out and sells you more | Work, plan, save, build. Each round asks for a new decision |
+| Attachment to what you build | "Come back in eight hours or lose it" | Your room, garden and island wait for you, however long you are away |
+| Live events and deadlines | Offers that end, items that disappear | New stories open by month in the game and stay open |
+| Flow | Hiding the places to stop | Deep focus inside a short round, then a clear end to the month |
+| Predicting who will quit | Tracking children, or gifts to pull them back | We watch children play and ask them |
+
+### Where players run out of reasons today
+
+- In 1,000 simulated games for each of three saving habits, the typical player finishes all four rooms between months 5 and 11. The last new feature opens in month 7.
+- Sorting is always 14 parcels at the same difficulty.
+- Debt Drag and Unit Price Slice are built in `arcade/` but not connected to the game.
+
+### What to build
+
+1. **Coming up. Built.** The month report ends with up to three true things about next month, such as "Your strawberries will be ready", "$90 to go for your beanbag" and "The bank starts making loans". No countdowns, and nothing is lost by waiting. The message about taking a break stays.
+2. **Mini games on the island.** Connect the two that exist, with levels, stars and personal bests. Replays use no shift and pay nothing, so nobody grinds them for money.
+3. **Fishing you can plan.** See below.
+4. **Neighbors with ongoing stories.** They remember what you did, such as whether you lent Dez money. They are glad to see you and never say they missed you or needed you.
+
+### Two random rewards to fix
+
+**Fishing.** Every cast is a random prize, with a rare fish worth $100. It is limited to three casts and nothing is for sale, but finishing the book is mostly luck. Let the player choose the bait, and show what each one catches.
+
+| Bait | Catches | Average for each fish hooked |
+| --- | --- | --- |
+| Worm | Perch 60%, catfish 35%, boot 5% | $20.00 |
+| Fly | Trout 50%, sunfish 45%, boot 5% | $19.50 |
+| Corn | Carp 50%, perch 39%, golden koi 6%, boot 5% | $19.90 |
+
+Today's average is about $19, so pay barely moves. A koi always bites by the 12th fish hooked with corn. In a quick simulation of a player who hooks 70% of casts, the typical fish book takes 8 months instead of 14, and the unluckiest tenth take 11 or more instead of 37 or more. These are drafts.
+
+**Delivery pay.** It is $290, $310 or $330 by pure luck, and it is the first job every child does. Tie it to something the player does, such as the route they plan. This is already the third step of promotions.
+
+### Check every new feature
+
+If any answer is yes, redesign it.
+
+- Does a real clock or calendar matter?
+- Does the player lose something by staying away?
+- Can they run out of tries and get more by paying, waiting in real time or watching something?
+- Is a prize random, with the odds hidden or no way to influence them?
+- Does a character make them feel guilty for leaving?
+- Would we be uncomfortable explaining to a parent why it works?
+
+### How to know it works
+
+Watch five children, with no tracking in the game. Three things must be true:
+
+- At least three ask for another month.
+- They can stop at the end of a month without getting upset.
+- They can say what they are looking forward to, and it is a plan of their own, not a prize.
+
+More minutes played is not a goal.
+
+## 8. Dez's phone game
+
+**The fun:** Dez is hooked on a silly phone game called Gem Rat. You look inside it and find out how it works on him.
+
+**What it teaches:** how games get people to spend, and what a "small" purchase really costs. Children meet these tricks in other games, so this may be one of the most useful lessons we have.
+
+### How it plays
+
+1. **See it.** Dez shows you his phone: "One more chest and I'll get the dragon rat!"
+2. **Find the tricks.** Tap the screen to find four: a timer, prices in gems, a chest that hides its odds, and "So close!" Each one explains itself in a sentence.
+3. **Do the math.** A chest costs $5, and 1 in 20 has the dragon. The player sees 100 chests laid open, with 5 dragons. On average it takes 20 chests, or $100. About 1 in 3 people who open 20 still don't have it.
+4. **Help Dez.** Decide together what he does next: stop, set a limit, or keep going. A month later you see how it went.
+
+### Limits
+
+- The player never opens a chest, and never spends their own money on one. All the chests are shown open at once, so there is no thrill of the reveal.
+- Gems are only a picture on Dez's phone. They are not a second currency.
+- Dez is not silly or bad for falling for it. The tricks are built to work on everyone, grown-ups too.
+- Made-up game, name and art. No real games are named or copied.
+
+### How to build it
+
+Start with one event card that asks what the dragon really costs. It needs only words in `packages/content` and counts toward "Judging a deal". Build the phone screen if children talk about the card.
+
 ## Suggested order
 
-1. **Money ideas you can see and touch, starting with the first month.** Teaching money is what the game is for, and more features on top of text children skip will not help.
-2. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
-3. **Days in the month.** Do this before trips, because trips are counted in days.
-4. **Promotions, starting with sorting.** The job already gives a score, and a better job is a reason to play another month. It also makes a trip easier to save for.
-5. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
-6. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
-7. **Town projects.** The first two permission levels are in place by then.
-8. **Build your own home.** It needs outdoor building and somewhere for the money to go.
-9. **New land, then more islands.**
+1. **The first month you can see and touch.** "Coming up", the other half of this step, is built. Teaching money is what the game is for, and confused children leave early.
+2. **Connect the two finished mini games.** They are the most replayable things we have, and they are already built.
+3. **Dez's phone game as a card, and bait you choose.** Both are small.
+4. **Promotions, starting with sorting.** A better job is a reason to play another month. It also makes a trip easier to save for.
+5. **Days and nights, looks only.** It changes no money rules, and makes everything after it look better.
+6. **Days in the month.** Do this before trips, because trips are counted in days.
+7. **One trip to one island.** It uses the goal jar, gives players a reason to save after the rooms are finished, and is the easiest to test with children.
+8. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
+9. **Town projects.** The first two permission levels are in place by then.
+10. **Build your own home.** It needs outdoor building and somewhere for the money to go.
+11. **New land, then more islands.**
+
+Neighbor stories can be added a little at a time alongside any of these. So can the rest of the money ideas in section 6.
 
 **The big technical step:** the game has one island, and its shape is written into `packages/game/js/island.js`. Trips and new land both need islands described as data, so the game can load a different one. Do that once, at the start of the first trip.
 
 ## Before building the bigger ideas
 
-This does not apply to the changing sky or to clearer explanations. The sky is small, and the explanations are part of what the children would be testing.
+This does not apply to steps 1 to 3 or to the changing sky. They are small, or part of what the children would be testing.
 
 - Watch five children play the current game. If they do not ask for another month, a second island will not fix it.
-- Finish the first mini game. Every new island needs one.
+- Test the two finished mini games with the same children. Every new island needs one.
