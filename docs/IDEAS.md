@@ -191,7 +191,7 @@ The first payday after a promotion asks one question: "You now make $80 more a m
 - Taking a promotion should never leave a player earning less, even while they learn the harder work. The draft pay does not promise that yet. See the decision below.
 - Nobody is fired or moved down. A player who finds the new work too hard can step back and return whenever they like.
 - Relaxed mode earns promotions the same way.
-- Shifts in other jobs never hurt a record, so players can keep mixing jobs.
+- Shifts in other jobs never hurt a record, so players can keep mixing jobs. See section 9 for choosing a main job.
 
 ### How to build it
 
@@ -263,7 +263,7 @@ The record, the level and the pay live in `packages/sim`, and `finishShift` work
 
 ### How to build it
 
-1. **The first month.** Speech bubbles, dragging the first pay into jars, and tapping a word. Every player sees this part, so it matters most.
+1. **The first month.** Speech bubbles, dragging the first pay into jars, and tapping a word. *Built: the first pay, and "How a month works" as a pretend month. Still to do: tapping a word.* Every player sees this part, so it matters most.
 2. **The bank and the card.** Guess first, and the payment slider. These are the hardest ideas in the game today.
 3. **Remembering.** The word book and Teach Dez.
 4. **Tax, profit and investing.** The same pieces, used again.
@@ -303,6 +303,35 @@ Let five children play the first month, then ask "What is the safety jar for?" a
 2. **Mini games on the island.** Connect the two that exist, with levels, stars and personal bests. Replays use no shift and pay nothing, so nobody grinds them for money.
 3. **Fishing you can plan.** See below.
 4. **Neighbors with ongoing stories.** They remember what you did, such as whether you lent Dez money. They are glad to see you and never say they missed you or needed you.
+
+5. **Stop for today.** A button that ends a visit at any point in the month. It shows what is waiting, and the game greets the player with the same thing next time. "Coming up" shows only at the end of a month today, so a child who stops halfway leaves with nothing to look forward to. No guilt, and no mention of how long they were away.
+6. **A question for home.** The month report ends with the "Talk about it at home" question, which is hard to find in the notebook now. A family talk is our reason to open the game, in place of notifications.
+
+### Three questions every learning app should answer
+
+They come from [an article on educational apps](https://www.anything.com/blog/how-to-develop-an-educational-app). It is marketing for an app builder and mostly about classrooms, but the questions are good. Checked in the game on December 30, 2026:
+
+| Question | Our answer today | How good |
+| --- | --- | --- |
+| What makes a child open it? | Remembering it, or seeing the icon. Nothing outside the game prompts them | Weak. Step 6 helps |
+| What can they do in 30 seconds? | A returning player can play within a second, and the hint bar names one useful job. A new player reaches the first pay in about 12 seconds with instant taps, so longer for a child | Strong |
+| What brings them back? | "Coming up" and the room goal, but only at the end of a month | Partly. Step 5 helps |
+
+The article's own example is a daily notification and a streak. We use neither.
+
+### Make sure the learning is real
+
+A child must not be able to look like they learned without thinking. Today they can:
+
+- On all 15 cards that have a right answer, it is the top button.
+- In 400 simulated years of play, someone who never reads and always taps the top button gets every card right. "Judging a deal" is marked Learned for 86% of them.
+- Nothing brings an idea back on purpose once it is learned.
+
+What to do:
+
+1. **Mix up the answer buttons.** The order comes from the seed in the save, so it stays the same after a reload. Do this before any child tests the game, or the test will mislead us.
+2. **Bring ideas back with new numbers.** A month or two later, the same idea returns in a new story, so the player has to work it out again.
+3. **Then check "Learned" again.** Someone who taps without reading should almost never reach it.
 
 ### Two random rewards to fix
 
@@ -363,19 +392,75 @@ More minutes played is not a goal.
 
 Start with one event card that asks what the dragon really costs. It needs only words in `packages/content` and counts toward "Judging a deal". Build the phone screen if children talk about the card.
 
+## 9. Choose your job
+
+**The fun:** you pick where you work, fill in a silly little application, try the job out and get your name tag. Later you can switch.
+
+**What it teaches:** jobs differ in more than pay. You apply for work, you tell your boss before you leave, and starting over somewhere new has a cost and a chance.
+
+### At the start of the game
+
+After picking a character and a goal, the player sees a Help Wanted board with one card for each job.
+
+| Job | What you do | Pay for a shift today | What decides it |
+| --- | --- | --- | --- |
+| Delivery | Walk the town with parcels | $290 to $330 | Luck of the day, until routes are built |
+| Sorting | Match labels, spot torn boxes | $270 to $330 | How well you sort |
+| Checkout | Count out change | $260 to $340 | How well you count |
+
+No job is the best one. One is steadier, and the others pay more if you get good at them.
+
+### Applying
+
+It takes about a minute, and every step is something to do.
+
+1. **Make your application.** Pick two stickers that describe you, such as "careful", "quick", "friendly" or "good with numbers". There are no wrong ones.
+2. **Try it out.** Do a tiny piece of the real job, such as four parcels or one customer.
+3. **Meet the boss.** They say something about your stickers and how the tryout went, then hand you a name tag with your character on it.
+
+The first job always says yes. Nobody can be left without work.
+
+### Switching
+
+- The board stays up at the depot, so the player can look at any time.
+- Switching takes two taps: tell your boss, then apply for the new job. You finish this month where you are and start the new job next month. That is called giving notice.
+- The game shows both jobs side by side first: pay, level and what the work is like.
+- Your record in the old job is kept, so you can go back to the level you had. The old boss is happy for you.
+- There is no penalty and no limit, except one switch a month.
+
+### Better jobs later
+
+New jobs, such as the smoothie shop, look at what you have really done: shifts that went well, or skills learned. If you are not ready, the boss says exactly what is missing, such as "Come back after three good checkout shifts", and you can try again next month. It is never luck, and never a flat no.
+
+### How to build it
+
+1. **The board and the choice.** Pick a job at the start, and switch between months. The depot and the store show your job first. See if children care which one they have.
+2. **The application.** Stickers, tryout and name tag. The tryout is the job's own mini game with fewer rounds.
+3. **Promotions** (section 5) use the same record. Then jobs that ask for experience.
+
+The job, the notice and the record live in `packages/sim`, and the save version goes up. Older saves start with the job they worked last, or delivery. Jobs, stickers and what bosses say go in `packages/content`. Tryouts pay nothing. Run `npm run balance` after the change.
+
+### Needs a decision first
+
+- **Can you still work shifts in other jobs?** Today a player can pick any job for every shift. With only one job, four sorting shifts in a row could get dull. Our suggestion: your job is your main job, with the name tag, the record and promotions. You can still help out somewhere else for a shift, at the usual starter pay.
+- **When does checkout open?** It opens in month 2 today. A choice of three at the start is better than two, but it also gives a new player more to learn. Our suggestion: show it on the board from the start with "Hiring next month", so there is something to look forward to.
+- **How long is the start?** A new player already picks a character and a goal, then plays a pretend month. Our suggestion: choosing a job goes right after the goal, and the application waits until they walk into work for the first time.
+
 ## Suggested order
 
 1. **The first month you can see and touch.** "Coming up", the other half of this step, is built. Teaching money is what the game is for, and confused children leave early.
-2. **Connect the two finished mini games.** They are the most replayable things we have, and they are already built.
-3. **Dez's phone game as a card, and bait you choose.** Both are small.
-4. **Promotions, starting with sorting.** A better job is a reason to play another month. It also makes a trip easier to save for.
-5. **Days and nights, looks only.** It changes no money rules, and makes everything after it look better.
-6. **Days in the month.** Do this before trips, because trips are counted in days.
-7. **One trip to one island.** It uses the goal jar, gives players a reason to save after the rooms are finished, and is the easiest to test with children.
-8. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
-9. **Town projects.** The first two permission levels are in place by then.
-10. **Build your own home.** It needs outdoor building and somewhere for the money to go.
-11. **New land, then more islands.**
+2. **Mix up the answer buttons.** Small, and it has to come before any child tests the game.
+3. **"Stop for today", and the question for home.** They give a reason to come back from any point in the month.
+4. **Connect the two finished mini games.** They are the most replayable things we have, and they are already built.
+5. **Dez's phone game as a card, bait you choose, and ideas that come back with new numbers.** All are small.
+6. **Choose your job, then promotions, starting with sorting.** Both use the same record of how each job is going. A better job is a reason to play another month. It also makes a trip easier to save for.
+7. **Days and nights, looks only.** It changes no money rules, and makes everything after it look better.
+8. **Days in the month.** Do this before trips, because trips are counted in days.
+9. **One trip to one island.** It uses the goal jar, gives players a reason to save after the rooms are finished, and is the easiest to test with children.
+10. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
+11. **Town projects.** The first two permission levels are in place by then.
+12. **Build your own home.** It needs outdoor building and somewhere for the money to go.
+13. **New land, then more islands.**
 
 Neighbor stories can be added a little at a time alongside any of these. So can the rest of the money ideas in section 6.
 
@@ -383,7 +468,7 @@ Neighbor stories can be added a little at a time alongside any of these. So can 
 
 ## Before building the bigger ideas
 
-This does not apply to steps 1 to 3 or to the changing sky. They are small, or part of what the children would be testing.
+This does not apply to steps 1 to 5 or to the changing sky. They are small, or part of what the children would be testing.
 
 - Watch five children play the current game. If they do not ask for another month, a second island will not fix it.
 - Test the two finished mini games with the same children. Every new island needs one.
