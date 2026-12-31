@@ -400,7 +400,7 @@ Start with one event card that asks what the dragon really costs. It needs only 
 
 ### At the start of the game
 
-After picking a character and a goal, the player sees a Help Wanted board with one card for each job.
+After picking a character and a goal, the player sees a Help Wanted board with one card for each job. Delivery and sorting are hiring now. Checkout says "Hiring next month".
 
 | Job | What you do | Pay for a shift today | What decides it |
 | --- | --- | --- | --- |
@@ -440,11 +440,11 @@ New jobs, such as the smoothie shop, look at what you have really done: shifts t
 
 The job, the notice and the record live in `packages/sim`, and the save version goes up. Older saves start with the job they worked last, or delivery. Jobs, stickers and what bosses say go in `packages/content`. Tryouts pay nothing. Run `npm run balance` after the change.
 
-### Needs a decision first
+### Decided on December 30, 2026
 
-- **Can you still work shifts in other jobs?** Today a player can pick any job for every shift. With only one job, four sorting shifts in a row could get dull. Our suggestion: your job is your main job, with the name tag, the record and promotions. You can still help out somewhere else for a shift, at the usual starter pay.
-- **When does checkout open?** It opens in month 2 today. A choice of three at the start is better than two, but it also gives a new player more to learn. Our suggestion: show it on the board from the start with "Hiring next month", so there is something to look forward to.
-- **How long is the start?** A new player already picks a character and a goal, then plays a pretend month. Our suggestion: choosing a job goes right after the goal, and the application waits until they walk into work for the first time.
+- **You can still work shifts in other jobs.** Your job is your main job, with the name tag, the record and promotions. You can help out somewhere else for a shift, at the usual starter pay.
+- **Checkout still opens in month 2.** It is on the board from the start with "Hiring next month", so there is something to look forward to.
+- **The application waits until the first walk into work.** Choosing a job goes right after the goal, so the start of the game stays short.
 
 ## Suggested order
 
