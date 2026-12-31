@@ -109,6 +109,8 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
     await page.getByRole("button", { name: "End month 1" }).tap();
     await expect(title).toHaveText("End month 1?");
     await tap("End month");
+    await expect(title).toHaveText("End of month 1");
+    await tap("Next");
     await expect(title).toHaveText("Month 1 is done");
     await expect(sheet).toContainText("Every bill was paid from money you had ready.");
     await tap("Start month 2");

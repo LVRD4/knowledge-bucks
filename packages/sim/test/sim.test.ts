@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apply, bankMonth, billLines, billsDue, cardLimit, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
+import { apply, bankMonth, billLines, billsDue, cardLimit, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
 import { checkContent, content as c } from "../../content/src/index.ts";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
@@ -18,6 +18,9 @@ test("apply never changes the state it was given", () => {
   const s = newGame(1, "gaming", c), copy = structuredClone(s);
   apply(s, { type: "finishShift" }, c); apply(s, { type: "endMonth" }, c);
   assert.deepEqual(s, copy);
+  const t = run(s, { type: "setJar", jar: "goal", amount: 50 }), before = structuredClone(t);
+  run(t, { type: "setJar", jar: "goal", amount: 90 }); run(t, { type: "setJar", jar: "goal", amount: 0 }); run(t, { type: "endMonth" });
+  assert.deepEqual(t, before);
 });
 
 test("moving money between jars never creates money", () => {
@@ -183,7 +186,7 @@ test("friends: one talk and one present a month count, and the thank-you comes o
 
 test("version 2 saves still open", () => {
   const { bank, insured, tax, monthTax, prices, shares, bonds, town, ...old } = newGame(3, "music", c);
-  const s = loadSave({ ...old, v: 2, month: 6, cash: 77 }, c)!; assert.deepEqual([s.v, s.month, s.cash, s.goal, s.bank, s.bonds], [6, 6, 77, "music", null, []]); assert.equal(price(s, "fund"), 33);
+  const s = loadSave({ ...old, v: 2, month: 6, cash: 77 }, c)!; assert.deepEqual([s.v, s.month, s.cash, s.goal, s.bank, s.bonds], [7, 6, 77, "music", null, []]); assert.equal(price(s, "fund"), 33);
 });
 
 test("old demo saves still open", () => {
@@ -273,7 +276,63 @@ test("a missed loan payment joins the payment plan, and the cart is kept", () =>
 test("version 5 saves still open, with a fresh start on trust", () => {
   const { trust, cart, loan, card, ...old } = newGame(3, "gaming", c);
   const s = loadSave({ ...old, v: 5, month: 9 }, c)!;
-  assert.deepEqual([s.v, s.month, s.trust, s.cart, s.loan, s.card], [6, 9, RULES.trust.start, false, null, null]);
+  assert.deepEqual([s.v, s.month, s.trust, s.cart, s.loan, s.card], [7, 9, RULES.trust.start, false, null, null]);
+});
+
+const pots = (s: GameState) => ({ cash: s.cash, ...s.jars });
+const lines = (s: GameState) => s.log.map((l) => [l.why, l.kind, l.moves]);
+
+test("money log: each line says why, and which jar the money came from", () => {
+  const s = run({ ...newGame(1, "gaming", c), cash: 400 }, { type: "setJar", jar: "goal", amount: 200 }, { type: "buyItem", item: "desk" }, { type: "plant", bed: 0, crop: "lettuce" });
+  assert.deepEqual(lines(s), [
+    ["Moved to Goal", "move", { cash: -200, goal: 200 }],
+    ["Gaming desk", "home", { cash: -180, goal: -200 }],
+    ["Lettuce seeds", "garden", { cash: -10 }],
+  ]);
+  assert.deepEqual(s.log.map((l) => [l.month, l.cash]), [[1, 200], [1, 20], [1, 10]]);
+});
+
+test("money log: dragging a jar slider leaves one line, and dragging it back leaves none", () => {
+  const drag = (s: GameState, ...to: number[]) => run(s, ...to.map((amount) => ({ type: "setJar", jar: "safety", amount }) as Command));
+  let s = drag(newGame(1, "gaming", c), 10, 50, 120, 90);
+  assert.deepEqual(lines(s), [["Moved to Safety", "move", { cash: -90, safety: 90 }]]); assert.equal(s.log[0]!.cash, 210);
+  s = drag(s, 0); assert.deepEqual(s.log, []);
+  s = drag(run(drag(s, 100), { type: "plant", bed: 0, crop: "lettuce" }), 60);
+  assert.deepEqual(s.log.map((l) => l.why), ["Moved to Safety", "Lettuce seeds", "Moved from Safety"]);
+});
+
+test("money log: the month's bills are listed one by one, and a short one says so", () => {
+  const s = run({ ...newGame(1, "gaming", c), cash: 100, jars: { bills: 500, goal: 0, safety: 20 } }, { type: "endMonth" });
+  assert.deepEqual(lines(s), [["Rent", "bills", { bills: -500 }], ["Groceries, part paid", "bills", { cash: -100, safety: -20 }]]);
+  assert.equal(s.report!.short, 230); assert.equal(s.report!.safetyUsed, 20);
+});
+
+test("money log: borrowing is never shown as money in", () => {
+  const t = run(at(3), { type: "buyCart", months: 4 }), l = t.log.at(-1)!;
+  assert.deepEqual([l.kind, l.why, l.moves, l.owe], ["borrowed", c.cart.name, {}, c.cart.price]);
+  assert.deepEqual(monthMoney(t, 3), { in: 0, out: 0, kinds: {} });
+  const u = run({ ...t, cash: 3000 }, { type: "endMonth" });
+  assert.equal(u.log.find((x) => x.kind === "credit")!.moves.cash, -t.loan!.pay);
+});
+
+test("money log: goal money left over comes back as a move, not as earning", () => {
+  let s = { ...newGame(1, "gaming", c), cash: 0, jars: { bills: 0, goal: 700, safety: 0 } };
+  s = run(s, { type: "buyItem", item: "desk" }, { type: "buyItem", item: "bean" }, { type: "buyItem", item: "rug" });
+  assert.deepEqual(lines(s).at(-1), ["Goal money left over", "move", { cash: 140, goal: -140 }]);
+  assert.equal(monthMoney(s, 1).in, 0); assert.deepEqual(monthMoney(s, 1).kinds, { home: 560 });
+});
+
+test("money log: a year of lines is kept, then only each month's totals", () => {
+  let s = newGame(1, "gaming", c); const want: { month: number; in: number; out: number }[] = [];
+  for (let m = 1; m <= 15; m++) { s = run({ ...work(s), cash: 2000 }, { type: "endMonth" }); const { in: i, out } = monthMoney(s, m); want.push({ month: m, in: i, out }); assert.ok(i > 0 && out > 0); }
+  assert.equal(s.month, 16); assert.equal(Math.min(...s.log.map((l) => l.month)), 4);
+  assert.deepEqual(s.past, want.slice(0, 3)); assert.ok(JSON.stringify(s.log).length < 60000);
+});
+
+test("version 6 saves still open, with an empty log", () => {
+  const { log, past, ...old } = newGame(3, "gaming", c), s = loadSave({ ...old, v: 6, month: 9, cash: 41 }, c)!;
+  assert.deepEqual([s.v, s.month, s.cash, s.log, s.past], [7, 9, 41, [], []]);
+  assert.deepEqual(loadSave({ ...s, log: "broken", past: null }, c)!.log, []);
 });
 
 /** Presses random buttons, including nonsense ones. */
@@ -296,6 +355,22 @@ test("random play: money is never negative, never broken, and every change is ac
     assert.ok(s.trust <= 100 && (!s.card || (s.card.due <= s.card.balance && s.card.balance < 600)));
     s.placed.forEach((p, i) => assert.ok(fits({ ...s, placed: s.placed.filter((_, j) => j !== i) }, c, p)));
   });
+});
+
+test("random play: the money log explains every dollar, jar by jar", () => {
+  const add = (all: Partial<Record<string, number>>[]) => { const t: Record<string, number> = { cash: 0, bills: 0, goal: 0, safety: 0 }; for (const m of all) for (const [k, n] of Object.entries(m)) t[k]! += n!; return t; };
+  const gap = (a: GameState, b: GameState) => { const x: Record<string, number> = pots(a), y: Record<string, number> = pots(b); return Object.fromEntries(Object.keys(x).map((k) => [k, y[k]! - x[k]!])); };
+  let months = 0;
+  for (let seed = 0; seed < 150; seed++) { let start = newGame(seed, "gaming", c); randomPlay(seed, 300, (s, ev, before) => {
+    assert.deepEqual(add(ev.map((e) => (e.type === "money" || e.type === "moved" ? e.moves : {}))), gap(before, s));
+    for (const e of ev) if (e.type === "money") assert.equal(e.amount, Object.values(e.moves).reduce((a, n) => a + n!, 0));
+    const mine = s.log.filter((l) => l.month === before.month);
+    assert.deepEqual(add(mine.map((l) => l.moves)), gap(start, s), `seed ${seed}, month ${before.month}`);
+    for (const l of mine) assert.ok(l.why && l.why.length < 60 && l.cash >= 0 && (l.kind === "borrowed" ? l.owe! > 0 && !Object.keys(l.moves).length : Object.values(l.moves).some((n) => n)), JSON.stringify(l));
+    const sum = monthMoney(s, before.month); assert.equal(sum.in - sum.out, total(s) - total(start)); assert.equal(Object.values(sum.kinds).reduce((a, n) => a + n!, 0), sum.out);
+    if (s.month !== before.month) { start = s; months++; }
+  }); }
+  assert.ok(months > 500);
 });
 
 test("nobody can get stuck: after any random play, working and saving reaches the next goal", () => {

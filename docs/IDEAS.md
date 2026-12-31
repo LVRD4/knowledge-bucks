@@ -147,50 +147,69 @@ Stop after the first step and see if children notice and like it. It is the chea
 
 - **Trip length.** With four days in a month, a seven-day trip would skip almost two months of work and bills. Either shorten trips to one to three days, or let a trip use one or two shifts however long it feels.
 
-## 5. Seeing money move, and a money log
+## 5. Promotions
 
-**The fun:** getting paid feels great, because you watch the money land.
+**The fun:** you get good at a job, your boss notices, and you are offered a bigger one with a new badge, new things to handle and more pay.
 
-**What it teaches:** where money comes from, where it goes, and how to read a bank statement.
+**What it teaches:** pay grows with skill and responsibility. And a raise only makes you richer if you decide where it goes.
 
-### The animation
+### Earning one
 
-- **Money in:** a green "+$310 Pay" chip flies to the jar it belongs in, the number counts up, and a coin sound plays.
-- **Money out:** a "-$90 Rug" chip leaves the jar it came from, and the number counts down. It is soft and quick, never a punishment.
-- **Moving between jars:** a chip slides from one jar to the other. It is not shown as earning or losing.
-- **Borrowed money** looks different, with its own symbol, so it never feels like income.
-- **End of the month:** the changes play one after another (bills, interest, fees, loan payment), each with its name, then the total. Under five seconds, and a tap skips it.
-- Always use a plus or minus sign and a word, never color alone. With reduced motion on, the number changes and the label appears with no flying.
+- Each job keeps its own record. Being great at sorting does not make you a checkout lead.
+- The boss looks at your last eight shifts in that job. Six good ones, scoring 70 or more, earn the offer. Bad days are allowed, so it is never a streak.
+- The record is shown as what happened, such as "6 of your last 8 shifts went well". It is not a points bar.
+- The offer is a choice. It shows the new pay and the harder work side by side, and the player can say yes, not yet or no. It stays open.
 
-### The money log
+### The three levels
 
-Opened by tapping the money bar, and from the notebook.
+Pay is what reaches the player for each shift, after tax.
 
-| Month 4 | | Spending after |
+| Level | More each shift | More in a month of four shifts |
 | --- | --- | --- |
-| Pay, delivery | +$310 | $1,073 |
-| Tomato seeds | -$20 | $1,053 |
-| Moved to Safety | $50 | $1,003 |
+| Starter | Today's pay | Today's pay |
+| Skilled | $20 | $80 |
+| Lead | $50 | $200 |
 
-- Grouped by month, newest first, with three totals at the top: money in, money out, and what was kept.
-- Buttons for All, In and Out.
-- Each line names the jar it touched.
-- "Where did it go?" adds up the month by type: bills, room, garden, borrowing costs, surprises.
+These look small, but bills stay at $850. A lead has about $590 a month to spare instead of $390, which is half as much again.
+
+### Harder, not just faster
+
+Each level adds something new to think about, the way a bigger job does. Speeding up the same task is the boring way to make it hard.
+
+| Job | Starter | Skilled | Lead |
+| --- | --- | --- | --- |
+| Sorting | Match the label, spot torn boxes | Heavy and fragile boxes have their own rules | Two belts, and you choose which to clear first |
+| Checkout | Count out the change | Coupons and sale prices | Returns, and spotting a mistake on a receipt |
+| Delivery | One parcel at a time | Plan a route for three parcels | Some parcels are urgent or fragile, so the order matters |
+
+### What to do with a raise
+
+The first payday after a promotion asks one question: "You now make $80 more a month. Where should it go?" The player can send it to the goal jar, the safety jar or spending money. A few months later the game shows what that choice added up to. Many adults get a raise and end up with nothing extra, so this may be the best lesson in the feature.
+
+### Keeping it kind
+
+- Taking a promotion should never leave a player earning less, even while they learn the harder work. The draft pay does not promise that yet. See the decision below.
+- Nobody is fired or moved down. A player who finds the new work too hard can step back and return whenever they like.
+- Relaxed mode earns promotions the same way.
+- Shifts in other jobs never hurt a record, so players can keep mixing jobs.
 
 ### How to build it
 
-- `apply()` in `packages/sim` already reports an amount and a reason for almost every change. The game shows some of them in a message and keeps none.
-- Three gaps to close: the reports do not say which jar was used, moving money between jars reports nothing, and neither does leftover goal money going back to Spending.
-- Keep the log inside the save. Then "try this month again" rewinds it too. The save version goes up, and older saves start with an empty log.
-- Dragging a jar slider sends many small changes. Join them into one line.
-- Keep every line for the last 12 months, and only the totals for older ones, so the save stays small.
-- **The test that matters:** in the random-play tests, the log must add up to the exact change in the player's money, every month. That proves no dollar moves without a reason.
+1. **Sorting only.** It already gives a score. Add the record, the offer and one harder level, and see if children want it.
+2. **Checkout.** It gives a score too.
+3. **Delivery.** Its pay is random today and it has no score, so it needs a way to do well or badly first. Planning a route could be that.
+
+The record, the level and the pay live in `packages/sim`, and `finishShift` works out the wage. The mini game only gets told which level to play. The save version goes up. Run `npm run balance` before settling the pay.
+
+### Needs a decision first
+
+- **How wide the pay range is.** Good and bad shifts are up to $60 apart in sorting and $80 apart in checkout today. So with a $20 raise, a poor shift as Skilled pays less than a perfect one as Starter. Either the raises get bigger or that gap gets smaller at higher levels. A smaller gap is safer, because big raises make everything else in the game cheap.
 
 ## Suggested order
 
-1. **Seeing money move, and the money log.** Small, needs no decision, and improves the game children will test.
-2. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
-3. **Days in the month.** Do this before trips, because trips are counted in days.
+1. **Days and nights, looks only.** Small, changes no money rules, and makes everything after it look better.
+2. **Days in the month.** Do this before trips, because trips are counted in days.
+3. **Promotions, starting with sorting.** The job already gives a score, and a better job is a reason to play another month. It also makes a trip easier to save for.
 4. **One trip to one island.** It uses the goal jar, gives players a reason to save after the room is finished, and is the easiest to test with children.
 5. **The yard and your street.** Placing furniture already works indoors. The same idea moves outside.
 6. **Town projects.** The first two permission levels are in place by then.
@@ -201,7 +220,7 @@ Opened by tapping the money bar, and from the notebook.
 
 ## Before building the bigger ideas
 
-This does not apply to the money log or the changing sky. Those are small.
+This does not apply to the changing sky. That one is small.
 
 - Watch five children play the current game. If they do not ask for another month, a second island will not fix it.
 - Finish the first mini game. Every new island needs one.

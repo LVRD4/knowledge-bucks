@@ -2,6 +2,11 @@ import type { Content, SkillId } from "../../sim/src/types.ts";
 
 /** Everything a writer can change without touching the rules. Money is whole dollars, and prices here stay in tens. */
 export const content: Content = {
+  moneyKinds: {
+    work: "Jobs", sales: "Things you sold", bank: "Bank", invest: "Investing", tax: "Tax",
+    bills: "Bills", home: "Furniture", garden: "Garden and market", cart: "Cart", credit: "Loan and card payments", surprise: "Surprises and choices",
+    move: "Moved", borrowed: "Borrowed",
+  },
   bills: [
     { label: "Rent", amount: 500 }, { label: "Groceries", amount: 150 },
     { label: "Power and water", amount: 100 }, { label: "Bus pass", amount: 100 },
