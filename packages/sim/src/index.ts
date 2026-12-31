@@ -1,4 +1,4 @@
-import type { Charge, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, JobId, LogLine, Market, MoneyKind, BillLine, Placed, Pot, Result, SkillId } from "./types.ts";
+import type { Charge, Coming, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, JobId, LogLine, Market, MoneyKind, BillLine, Opening, Placed, Pot, Result, SkillId } from "./types.ts";
 export type * from "./types.ts";
 
 export const RULES = {
@@ -157,6 +157,25 @@ export function monthMoney(s: GameState, month: number): { in: number; out: numb
     if (n < 0) { sum.out -= n; sum.kinds[l.kind] = (sum.kinds[l.kind] ?? 0) - n; }
   }
   return sum;
+}
+
+/** The most a month report says about what is ahead. */
+const MOST_COMING = 3;
+/** What is ahead, most useful first. Only what is certain: never prices, accidents or other luck, so it can't mislead or give a hint. */
+export function comingUp(s: GameState, c: Content): Coming[] {
+  const list: Coming[] = [], next = s.month + 1;
+  const missing = goalMissing(s, c).sort((a, b) => c.items[a]!.price - c.items[b]!.price)[0];
+  if (missing) list.push({ kind: "goal", item: missing, left: Math.max(0, c.items[missing]!.price - s.jars.goal) });
+  else if (Object.keys(c.goals).some((id) => !s.goalsDone.includes(id))) list.push({ kind: "nextGoal" });
+  const what = (Object.keys(RULES.opens) as Opening[]).filter((k) => RULES.opens[k] === next);
+  if (what.length) list.push({ kind: "opens", what, month: next });
+  const growing = s.beds.filter((b) => b !== null).filter((b) => b.left > 0).sort((a, b) => a.left - b.left)[0];
+  if (growing) list.push({ kind: "crop", crop: growing.crop, month: s.month + growing.left });
+  const back = s.bonds.filter((m) => m === 1).length * RULES.bond.price;
+  if (back) list.push({ kind: "bond", back, month: s.month });
+  if (s.loan?.left === 1) list.push({ kind: "loan", month: s.month });
+  if (s.tax.gross && s.month % RULES.taxEvery === 0) list.push({ kind: "taxTime", month: s.month });
+  return list.slice(0, MOST_COMING);
 }
 
 /* ---------- The one function that changes the game ---------- */

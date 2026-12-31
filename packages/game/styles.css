@@ -63,6 +63,7 @@ body:has(#veil:not([hidden],.away)) #top.lift{z-index:3}body:has(#veil:not([hidd
 .jar{padding:10px 0;border-top:1px solid #dfe7ec}.jar label{display:flex;justify-content:space-between;gap:10px}.jar small{display:block;color:var(--soft);font-weight:400;font-size:14px}.jar input{width:100%;height:36px;accent-color:var(--hot);margin:2px 0 0}
 #sheet .big{font-size:20px;display:flex;justify-content:space-between;margin:0 0 6px}
 #sheet h3{font-size:18px;margin:16px 0 4px;font-weight:600}
+.soon{background:#fdf0c4;border-radius:16px;padding:12px 14px;margin:16px 0 12px}#sheet .soon h3{margin:0 0 4px}.soon ul{margin:0;padding-left:20px;font-weight:400}.soon li{margin:4px 0}.soon li::marker{color:var(--ink)}
 .inv{border-top:1px solid #dfe7ec;padding:4px 0 12px}.inv .end{margin-top:8px!important}.inv small,#sheet p small{color:var(--soft);font-weight:400;font-size:14px}#sheet .row svg{flex:none}#act{line-height:1.2}
 #sheet .row>button,#sheet .row>b,.two{flex:none}.two{display:flex;gap:6px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:7px;flex:none}

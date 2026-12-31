@@ -1,4 +1,4 @@
-import type { Content, SkillId } from "../../sim/src/types.ts";
+import type { Content, Opening, SkillId } from "../../sim/src/types.ts";
 
 /** Everything a writer can change without touching the rules. Money is whole dollars, and prices here stay in tens. */
 export const content: Content = {
@@ -275,6 +275,27 @@ export const skills: Record<SkillId, { name: string; about: string; ask: string 
   risk: { name: "Handling risk", about: "Has insurance or enough savings when an accident happens.", ask: "What do we have insurance for, and why?" },
   invest: { name: "Investing", about: "Keeps safety money first, spreads it out, and stays calm.", ask: "If you owned a tiny piece of a company, which would you pick, and what could go wrong?" },
   value: { name: "Judging a deal", about: "Compares real costs and spots pressure or tricks.", ask: "Next time we shop, can you find a big pack that costs more per item?" },
+};
+
+/** "Coming up" in the month report. Say what is true and leave it there: no countdowns, and nothing that is lost by waiting. */
+export const coming = {
+  title: "Coming up",
+  goal: (item: string, left: string) => `Your goal jar needs ${left} more for the ${item}.`,
+  canBuy: (item: string) => `Your goal jar has enough for the ${item}. Visit the store when you like.`,
+  nextGoal: "You can pick your next goal in the notebook.",
+  crop: (crop: string, month: number) => `Month ${month}: Your ${crop} will be ready to pick.`,
+  bond: (back: string, month: number) => `End of month ${month}: The town pays back ${back} from your bonds.`,
+  loan: (month: number) => `End of month ${month}: You make the last payment on your cart loan.`,
+  taxTime: (month: number) => `End of month ${month}: It is tax time. You find out if you get money back or still owe some.`,
+  /** The bank and the market open before the first report, so they need no words here. */
+  opens: {
+    loan: "The bank starts making loans, and the depot sells an electric cart.",
+    taxes: "You go on the payroll, and get your first pay stub.",
+    insurance: "The bank starts selling insurance.",
+    invest: "The investment office opens.",
+    card: "You can ask the bank for a credit card.",
+    companies: "You can buy shares in single companies.",
+  } as Partial<Record<Opening, string>>,
 };
 
 export const people = {

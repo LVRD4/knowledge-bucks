@@ -113,6 +113,9 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
     await tap("Next");
     await expect(title).toHaveText("Month 1 is done");
     await expect(sheet).toContainText("Every bill was paid from money you had ready.");
+    const soon = sheet.locator(".soon");
+    await expect(soon).toContainText("Coming up");
+    await expect(soon.locator("li")).toHaveText(["Your goal jar needs $90 more for the beanbag.", /^Month 3: The bank starts making loans/]);
     await tap("Start month 2");
     const after = await game(page);
     expect([after.month, after.shiftsLeft, after.owed]).toEqual([2, 4, 0]);

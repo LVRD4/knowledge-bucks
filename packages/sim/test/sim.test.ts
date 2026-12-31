@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apply, bankMonth, billLines, billsDue, cardLimit, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
-import { checkContent, content as c } from "../../content/src/index.ts";
+import { apply, bankMonth, billLines, billsDue, cardLimit, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
+import { checkContent, coming, content as c } from "../../content/src/index.ts";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
 const work = (s: GameState, pick = 0) => { while (s.shiftsLeft) { s = run(s, { type: "finishShift" }); if (s.event) s = run(s, { type: "answerEvent", choice: c.events[s.event]!.choices[pick]!.id }); } return s; };
@@ -347,6 +347,49 @@ function randomPlay(seed: number, steps: number, check: (s: GameState, ev: GameE
   }
   return s;
 }
+
+test("coming up: the goal jar, what opens and what is growing, all in the next month", () => {
+  const s = { ...newGame(1, "gaming", c), month: 2, jars: { bills: 0, goal: 30, safety: 0 }, beds: [{ crop: "berry", left: 1, hurt: false }, null] };
+  assert.deepEqual(comingUp(s, c), [
+    { kind: "goal", item: "bean", left: 60 },
+    { kind: "opens", what: ["loan"], month: 3 },
+    { kind: "crop", crop: "berry", month: 3 },
+  ]);
+  assert.deepEqual(comingUp({ ...s, month: 4 }, c)[1], { kind: "opens", what: ["insurance", "invest"], month: 5 });
+});
+
+test("coming up: a goal that can be bought now, then the next goal, then nothing to say", () => {
+  const s = { ...newGame(1, "gaming", c), month: 9, jars: { bills: 0, goal: 90, safety: 0 } };
+  assert.deepEqual(comingUp(s, c), [{ kind: "goal", item: "bean", left: 0 }]);
+  const done = { ...s, owned: [...c.goals.gaming!.items], goalsDone: ["gaming"] };
+  assert.deepEqual(comingUp(done, c), [{ kind: "nextGoal" }]);
+  assert.deepEqual(comingUp({ ...done, goalsDone: Object.keys(c.goals) }, c), []);
+});
+
+test("coming up: bonds, the last loan payment and tax time are promises the month keeps", () => {
+  const s: GameState = { ...newGame(1, "gaming", c), month: 6, cash: 3000, goalsDone: Object.keys(c.goals), owned: [...c.goals.gaming!.items], bonds: [1, 4], loan: { borrowed: 480, months: 4, left: 1, pay: 130 }, tax: { gross: 1000, withheld: 150, other: 0 } };
+  // Month 7 opens single companies, so that comes first and the list stops at three.
+  assert.deepEqual(comingUp(s, c), [{ kind: "opens", what: ["companies"], month: 7 }, { kind: "bond", back: 100, month: 6 }, { kind: "loan", month: 6 }]);
+  const later = { ...s, month: 12 };
+  assert.deepEqual(comingUp(later, c), [{ kind: "bond", back: 100, month: 12 }, { kind: "loan", month: 12 }, { kind: "taxTime", month: 12 }]);
+  const next = run(later, { type: "endMonth" });
+  assert.equal(next.loan, null); assert.equal(next.bonds.length, 1);
+  assert.ok(next.report!.news.some((n) => n.startsWith("A town bond finished"))); assert.ok(next.report!.news.some((n) => n.startsWith("Tax time")));
+});
+
+test("coming up: everything that opens after the first report has words", () => {
+  for (const [what, month] of Object.entries(RULES.opens)) if (month > 2) assert.ok(coming.opens[what as keyof typeof RULES.opens], what);
+});
+
+test("coming up: looking ahead changes nothing, and a promised crop is always ready on time", () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    let s = run({ ...newGame(seed, "gaming", c), cash: 2000 }, { type: "plant", bed: 0, crop: "pumpkin" }, { type: "endMonth" });
+    const before = structuredClone(s), crop = comingUp(s, c).find((x) => x.kind === "crop");
+    assert.deepEqual(s, before); assert.ok(crop?.kind === "crop");
+    s = run(s, { type: "endMonth" });
+    assert.equal(s.month, crop.month); assert.equal(s.beds[0]!.left, 0);
+  }
+});
 
 test("random play: money is never negative, never broken, and every change is accounted for", () => {
   for (let seed = 0; seed < 300; seed++) randomPlay(seed, 300, (s, ev, before) => {
