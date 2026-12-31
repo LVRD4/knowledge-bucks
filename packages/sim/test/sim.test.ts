@@ -1,13 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { apply, bankMonth, billLines, billsDue, cardLimit, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
-import { checkContent, coming, content as c } from "../../content/src/index.ts";
+import { aMonth, checkContent, coming, content as c, firstPay } from "../../content/src/index.ts";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
 const work = (s: GameState, pick = 0) => { while (s.shiftsLeft) { s = run(s, { type: "finishShift" }); if (s.event) s = run(s, { type: "answerEvent", choice: c.events[s.event]!.choices[pick]!.id }); } return s; };
 const refused = (s: GameState, x: Command) => { const r = apply(s, x, c); assert.equal(r.ok, false); assert.deepEqual(r.state, s); };
 
 test("content has no mistakes", () => assert.deepEqual(checkContent(c), []));
+
+test("speech bubbles hold one short idea: 15 words at most, for every goal", () => {
+  const jars = [{ bills: 0, goal: 0, safety: 0 }, { bills: 850, goal: 600, safety: 0 }, { bills: 0, goal: 600, safety: 0 }].map((j) => ({ jars: j, due: 850, cost: 560 }));
+  for (const g of Object.values(c.goals)) {
+    const goal = g.name.toLowerCase(), pay = firstPay(goal), month = aMonth(goal);
+    const said = [pay.start, ...jars.flatMap((s) => [pay.about.bills(s), pay.about.goal(s), pay.about.safety()]), month.work, month.bills("$1,240"), month.left("$390"), month.end];
+    for (const line of said) assert.ok(line.split(" ").length <= 15, line);
+  }
+});
 
 test("same save and same commands give the same result", () => {
   const go = () => run(work(newGame(7, "gaming", c)), { type: "endMonth" });

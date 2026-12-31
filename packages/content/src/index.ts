@@ -1,4 +1,4 @@
-import type { Content, Opening, SkillId } from "../../sim/src/types.ts";
+import type { Content, JarId, Opening, SkillId } from "../../sim/src/types.ts";
 
 /** Everything a writer can change without touching the rules. Money is whole dollars, and prices here stay in tens. */
 export const content: Content = {
@@ -276,6 +276,47 @@ export const skills: Record<SkillId, { name: string; about: string; ask: string 
   invest: { name: "Investing", about: "Keeps safety money first, spreads it out, and stays calm.", ask: "If you owned a tiny piece of a company, which would you pick, and what could go wrong?" },
   value: { name: "Judging a deal", about: "Compares real costs and spots pressure or tricks.", ask: "Next time we shop, can you find a big pack that costs more per item?" },
 };
+
+interface PayNow { jars: Record<JarId, number>; due: number; cost: number }
+const dollars = (n: number) => "$" + n.toLocaleString("en-US");
+/** "How a month works". Mrs. Park walks you through a pretend month, in 15 words or fewer at a time. */
+export const aMonth = (goal: string) => ({
+  who: people.park.name,
+  title: "How a month works",
+  sofar: "Pretend money",
+  work: "Let's try a pretend month. Tap each parcel to work a shift.",
+  workButton: "Work a shift",
+  shift: (n: number) => `Work shift ${n}`,
+  worked: (pay: string) => `Shift done, ${pay}`,
+  bills: (earned: string) => `You earned ${earned}. The bills come first, so pay them now.`,
+  billsButton: "Pay the bills",
+  left: (left: string) => `${left} is left. Save it for your ${goal}, or for surprises.`,
+  yours: "Yours to plan",
+  nextButton: "Next",
+  end: "A real month ends only when you say so. Take all the time you like.",
+  endButton: "Go to work",
+  skip: "Skip",
+});
+
+/** The first pay. Mrs. Park says one thing at a time, in 15 words or fewer. `goal` is a name such as "gaming corner". */
+export const firstPay = (goal: string) => ({
+  who: people.park.name,
+  title: "You got paid!",
+  start: "Drag the money into your jars, or tap a jar to drop one in.",
+  pile: "Spending money",
+  back: "Take it back",
+  done: "Done",
+  jars: { bills: "Bills", goal: "Goal", safety: "Safety" },
+  of: (amount: string) => `of ${amount}`,
+  any: "Any amount",
+  about: {
+    bills: (s: PayNow) => s.jars.bills < s.due ? `This pays for rent, food and power. ${dollars(s.due)} is due when the month ends.` : "Every bill is covered. The rest is yours to plan.",
+    goal: (s: PayNow) => s.jars.goal < s.cost ? `This saves up for your ${goal}. ${dollars(s.cost - s.jars.goal)} to go.`
+      : s.jars.bills < s.due ? `That is enough for your ${goal}, but the bills still need ${dollars(s.due - s.jars.bills)}.` : `That is enough for your ${goal}!`,
+    safety: () => "Things break when you least expect it. This jar is for days like that.",
+  },
+  after: "You can move money any time. Tap the money bar at the top.",
+});
 
 /** "Coming up" in the month report. Say what is true and leave it there: no countdowns, and nothing that is lost by waiting. */
 export const coming = {

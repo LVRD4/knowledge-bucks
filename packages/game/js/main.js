@@ -1,13 +1,15 @@
 // Connects the money rules (engine/) to the island on screen.
 // Money is only ever changed by do_(), which calls apply() from the rules.
 import {apply,cardLimit,cardRoom,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
-import {coming,content,looks,people,skills} from '../../content/src/index.ts';
+import {aMonth,coming,content,firstPay,looks,people,skills} from '../../content/src/index.ts';
 import {at,box,ball,cyl,cv,draw,glow,grow,LIVE,look,mesh,mul,STILL,upload} from './render.js';
 import {buildWorld,BEDS,doorOf,drawBed,drawBoot,drawCart,drawCrop,drawDoor,drawFish,drawRod,drawStock,drawTown,furn,parcelBox,plantSpots,hits as blocked,HOME,HOUSES,person,solids,SPOTS} from './island.js';
 
 import {play,setSound} from './sound.js';
 import {amountOf,celebrate,clearMoney,dropLabel,hold as holdMoney,LANDS,playRows,setupMoney,showMoney,shown,signed,usd} from './money.js';
 import {checkout,fishing,sort} from './games.js';
+import {payday} from './jars.js';
+import {pretendMonth} from './month.js';
 import {clock,drawLife,dust,fall,hearts as heartsAt,move,pose,puff,soil,splash,spring,stepLife,toss} from './life.js';
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -80,10 +82,12 @@ function shut(){$('veil').hidden=true;talking=null;if(!show)closeUp.on=false;bac
 function later(f){if(sheetUp()){const g=after;after=g?()=>{g();later(f)}:f}else f()}
 const row=(a,b,small)=>`<div class="row"><div>${a}${small?`<small>${small}</small>`:''}</div>${b}</div>`;
 
+const parkFace=()=>NPC.find(n=>n.id==='park').c;
 const welcome=()=>{let pick=max(0,U.look);const show=()=>sheet(`<h2>Who are you?</h2><div class="looks">${looks.map((l,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===pick}"><span class="face" style="background:${l.skin};--h:${l.hair}"></span><span class="shirt" style="background:${l.top}"></span>${l.name}</button>`).join('')}</div><div class="end"><button class="hot" data-do="ok">This is me</button></div>`,{p:v=>{pick=+v;U.look=pick;show()},ok:()=>{U.look=pick;goalPick(true)}},true);show()};
 const goalPick=first=>{const open=Object.entries(GOALS).filter(([id])=>!G.goalsDone.includes(id));if(!open.length){sheet('<h2>Every room is finished</h2><p>You reached all the goals. Keep decorating, or start a new game from the notebook.</p><div class="end"><button class="hot" data-x>Keep playing</button></div>');return}
   sheet(`<h2>What do you want to build?</h2><p>${first?'This empty room is yours. Pick what to save for first.':'Pick your next goal.'}</p><div class="pick">${open.map(([id,g])=>{const need=g.items.filter(i=>!has(G,i));return`<button data-do="g" data-v="${id}">${g.name}, ${usd(need.reduce((a,i)=>a+ITEMS[i].price,0))}<small>${need.map(i=>ITEMS[i].name).join(', ')||'You own all of it already'}</small></button>`}).join('')}</div>`,{g:v=>{do_({type:'setGoal',goal:v});shut();if(first&&G.month===1&&G.shiftsLeft===4)later(intro)}},first)};
-const intro=()=>sheet(`<h2>How a month works</h2><p>Work four shifts to earn money. You can deliver parcels, sort them, and later work at the store. Pay your bills, and save what you can for the ${low(GOALS[G.goal].name)}.</p><p>Time only moves when you end the month, so take as long as you like.</p><div class="end"><button class="hot" data-x>Go to work</button></div>`);
+/** A pretend month, with the usual pay and the usual bills. */
+const intro=()=>{sheet('<div class="pay"></div>');pretendMonth($('sheet').firstChild,{words:aMonth(low(GOALS[G.goal].name)),face:parkFace(),pay:round(RULES.pay.reduce((a,n)=>a+n,0)/RULES.pay.length),shifts:RULES.shifts,bills:content.bills,usd,play,done:shut})};
 /** The furniture of a goal that is still packed away. */
 const packed=id=>GOALS[id].items.filter(i=>G.owned.includes(i)&&!G.placed.some(p=>p.item===i));
 /** Where the new furniture could go, around what is already in the room. Only for the picture: nothing is placed. */
@@ -96,6 +100,11 @@ const jarSheet=()=>{const due=billsDue(G,content),cost=goalCost(G,content),J=[['
   sheet(`<h2>Your money</h2><p class="big"><span>Spending</span><b id="jcash">${usd(G.cash)}</b></p>${J.map(([id,n,t])=>`<div class="jar"><label for="j-${id}"><span>${n}<small>${t}</small></span><b id="o-${id}">${usd(G.jars[id])}</b></label><input type="range" id="j-${id}" min="0" step="10" max="${G.jars[id]+G.cash}" value="${G.jars[id]}"></div>`).join('')}
   ${bk?`<p>Kept at ${bk.name}. Your goal and safety jars are savings and earn ${bk.rate}% a month.</p>`:''}${invested(G)?`<p>Invested: <b>${usd(invested(G))}</b>. This can go up or down.</p>`:''}${G.owed?`<p>You owe ${usd(G.owed)} from a short month. A part of it is added to each month's bills.</p>`:''}${G.card?.balance?`<p>You owe ${usd(G.card.balance)} on your card. You can pay it at the bank.</p>`:''}${row('Money log','<button data-do="log">Look</button>','Everything that came in and went out')}<div class="end"><button data-do="fill" ${G.cash&&G.jars.bills<due?'':'disabled'}>Fill bills first</button><button class="hot" data-x>Done</button></div><h3>This month's bills</h3>${billLines(G,content).map(b=>row(b.label,`<b>${usd(b.amount)}</b>`)).join('')}`,{fill:()=>{do_({type:'fillBills'});jarSheet()},log:()=>logSheet()});
   for(const[id]of J)$('j-'+id).oninput=e=>{do_({type:'setJar',jar:id,amount:+e.target.value},true);$('jcash').textContent=usd(G.cash);for(const[k]of J){$('o-'+k).textContent=usd(G.jars[k]);$('j-'+k).max=G.jars[k]+G.cash;$('j-'+k).value=G.jars[k]}}};
+
+/** The first pay. It comes back after the next shift if the game was closed before the jars were used. */
+const paySheet=()=>{if(U.told.jars||!G.cash)return;const words=firstPay(low(GOALS[G.goal].name)),used=()=>{U.told.jars=1};clearMoney();sheet('<div class="pay"></div>',{},true);
+  payday($('sheet').firstChild,{words,usd,play,calm,face:parkFace(),now:()=>({cash:G.cash,jars:G.jars,due:billsDue(G,content),cost:goalCost(G,content)}),
+    move:(jar,n)=>{used();return!!do_({type:'setJar',jar,amount:G.jars[jar]+n},true)},done:()=>{used();shut();say(words.after)}})};
 
 /* ---------- Money log ---------- */
 const POT={cash:'Spending',bills:'Bills',goal:'Goal',safety:'Safety'},both=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}`;
@@ -146,8 +155,8 @@ const noteSheet=()=>{const next=[...SKILLS].sort((a,b)=>skillStatus(G,a).good-sk
   <h3>Talk about it at home</h3><p>${skills[next].ask}</p>${G.charges.length?`<h3>Monthly payments</h3>${G.charges.map(x=>row(x.label,x.canCancel?`<button data-do="cancel" data-v="${x.id}">Cancel</button>`:`<b>${usd(x.amount)}</b>`,`${usd(x.amount)} a month${x.startsIn>0?', starts next month':x.months>0?`, ${s_(x.months,'payment')} left`:''}`)).join('')}`:''}
   <h3>Neighbors</h3>${Object.keys(G.friends).map(id=>row(people[id].name,hearts(G.friends[id]),G.friends[id].thanked?'Good friends':'Talk and give presents to become friends')).join('')}${isOpen(G,'loan')?row('Trust score',`<b>${G.trust} of 100</b>`,'Goes up when every bill is paid on time'):''}${row('Everything you have',`<b>${usd(worth(G))}</b>`,'Jars and investments, minus what you owe')}
   ${row('Money log','<button data-do="log">Look</button>','Everything that came in and went out')}
-  <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
-  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
+  <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('How a month works','<button data-do="month">Show me</button>','Play a pretend month')}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
+  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),month:()=>intro(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
    snd:()=>{U.sound=!U.sound;setSound(U.sound);noteSheet()},redo:()=>{hold=null;clearMoney();G=structuredClone(monthStart);U.parcel=-1;unstick();shut();say(`Back to the start of month ${G.month}.`)},
    new:()=>sheet('<h2>Start over?</h2><p>This clears your room, money and skills on this device.</p><div class="end"><button data-do="n">Keep my game</button><button class="hot" data-do="y">Start over</button></div>',{n:noteSheet,y:()=>{hold=null;clearMoney();G=newGame(Date.now()%1e9|0,'gaming',content);const snd=U.sound;U={...freshU(),sound:snd};monthStart=structuredClone(G);after=null;setView('walk');welcome()}})})};
 
@@ -224,7 +233,7 @@ const near=(p,r=2.1)=>hypot(U.x-p.x,U.z-p.z)<r,inHome=()=>U.x>-5&&U.x<5&&U.z>-13
 // The label on the coins already says how much, so the message only adds what is new. `wait` lets the coins land first.
 const afterPay=f=>calm?f():setTimeout(f,LANDS+150);
 const paid=(ev,wait)=>{if(!ev)return;const stub=ev.find(e=>e.type==='payStub'),text=`${stub?`Tax took ${usd(stub.tax)} of your ${usd(stub.gross)}. `:''}${G.shiftsLeft?`${s_(G.shiftsLeft,'more shift')} this month.`:'That was your last shift this month.'}`,soon=wait&&!calm?wait+LANDS+700:900;if(wait)setTimeout(()=>say(text),calm?0:wait+LANDS+150);else{say(text);move('me','joy',1)}
-  if(G.event)setTimeout(()=>later(cardSheet),soon);else if(!U.told.jars){U.told.jars=1;setTimeout(()=>later(()=>sheet('<h2>Your first pay</h2><p>It is in your spending money now. Move some into jars so you know what it is for: bills, your goal, or safety.</p><p>Tap the money bar at the top any time.</p><div class="end"><button class="hot" data-do="j">Open my jars</button></div>',{j:jarSheet})),soon)}};
+  if(G.event)setTimeout(()=>later(cardSheet),soon);else if(!U.told.jars)setTimeout(()=>later(paySheet),soon)};
 // Someone comes to the door, takes the parcel and waves. `door` is what is happening at which house.
 let door=null;
 const deliver=()=>{const ev=do_({type:'finishShift',job:'delivery'},true);if(!ev)return;const h=U.parcel,[x]=[HOUSES[h].x],HAND=1150;showMoney(ev,HAND);
