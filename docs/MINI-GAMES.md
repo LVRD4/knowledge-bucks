@@ -92,15 +92,16 @@ Each `game.js` exports this:
 export const info = { id: 'debt-drag', name: 'Debt Drag', place: 'bank', skill: 'credit' };
 
 /** Starts the game inside `el`, which fills the screen. Returns a function that stops it. */
-export function start(el, { level, look, relaxed, calm, sound, seed, done }) {
-  // done({ score, line }): score is 0 to 100, line is the one sentence at the end
+export function start(el, { level, look, relaxed, calm, sound, seed, done, leave }) {
+  // done({ score, stars, line }): score is 0 to 100, line is the one sentence at the end
+  // leave(): the player left with no finished round. Pass it on to shell(), which adds the Leave buttons
   return function stop() { /* cancel the frame loop, listeners and audio */ };
 }
 ```
 
 - `skill` is one of: needs, saving, budget, surprise, value, bank, credit, tax, risk, invest, business.
 - `seed` drives all randomness, so the same seed gives the same level. Do not use `Math.random`.
-- Call `done` once. After `stop()`, nothing may keep running.
+- Call `done` or `leave` once, never both. After `stop()`, nothing may keep running.
 - Pause when the page is hidden. Start audio only after the first tap.
 - Keep clear of the notch and home bar with `env(safe-area-inset-*)`.
 - Must fit 390 x 844 upright first, and still work sideways.

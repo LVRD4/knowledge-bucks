@@ -35,7 +35,7 @@ A game children want to play without being told to, that parents trust, and that
 - Bank (month 2), taxes (month 4), insurance, bonds and a fund (month 5), single companies (month 7)
 - Runs as a Next.js app. The font is served from our own site, so the game makes no outside calls
 - Can be put on a phone's home screen, opens full screen and plays offline. Buttons keep clear of the notch and home bar
-- Browser tests at phone width: month 1, offline play, borrowing, and the money log
+- Browser tests at phone width: month 1, offline play, borrowing, the money log, and a full round of each mini game
 - From the first version, waiting to be replaced: the parent portal, its API routes and its tables. They still use the old K-Bucks points and are not linked from the game
 - Money that visibly moves: coins fly between the player and the jars, each kind of change has its own sound, and the end of the month plays one change at a time
 - Short scenes for planting, picking, deliveries, fishing, talking and presents. They play after the rules have run, a tap skips them, and reduced motion turns them off
@@ -44,6 +44,7 @@ A game children want to play without being told to, that parents trust, and that
 - "How a month works" is a pretend month to play: work four shifts, pay the bills, see what is left. It can be skipped, and played again from the notebook
 - The first pay is a pile of notes to drag or tap into three jars, while Mrs. Park says what each jar is for. A move can be taken back, and nothing is scored
 - "Coming up" in the month report: up to three certain things ahead, such as a crop that will be ready. It never hints at prices or accidents
+- Two mini games out in town from month 2: Debt Drag at the bank and Unit Price Slice at the market. Free to play, with stars and a best score. They pay nothing and use no shift
 - Notebook with eleven money skills, "try this month again", saves on the device
 
 ## Not tested yet
@@ -61,7 +62,7 @@ The build order in `ARCHITECTURE.md` comes first: phone and child testing, then 
 2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
-5. Money ideas you can see and touch instead of read. Then mixing up the answer buttons, "Stop for today" and a question for home, connecting the finished mini games, a whole house with furniture you can use, Dez's phone game and bait you choose, choosing and switching jobs, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
+5. Money ideas you can see and touch instead of read. Then mixing up the answer buttons, "Stop for today" and a question for home, a whole house with furniture you can use, Dez's phone game and bait you choose, choosing and switching jobs, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
 6. Certificates of deposit and inflation. Then home loans and retirement, for ages 12 and up.
 
 ## Before accounts or a family pilot

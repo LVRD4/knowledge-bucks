@@ -293,6 +293,8 @@ const CSS = `
 .mg-card .mg-marks .on svg{fill:${C.sun};stroke:#a86a10}
 .mg-card .next{background:#fff3cf;border-radius:14px;padding:10px 13px}
 .mg-start b{margin-top:6px;background:${C.sun};border-radius:18px;padding:13px 28px;font-size:23px;font-weight:600;box-shadow:0 5px 0 #d9992b}
+.mg .mg-leave{pointer-events:auto;min-height:44px;padding:0 24px;font-size:17px;background:rgba(255,255,255,.92)}
+.mg-start small{font-size:15px;line-height:1.3;font-weight:500;color:#4b647a}
 .mg-shade{touch-action:pan-y;position:absolute;inset:0;display:grid;place-items:center;background:rgba(23,50,74,.34);padding:16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));overflow:auto}
 .mg-card{width:100%;max-width:360px;background:#fff;border-radius:26px;padding:22px;box-shadow:0 8px 0 rgba(23,50,74,.2);display:grid;gap:12px}
 .mg-card h2{margin:0;font-size:29px;line-height:1.15;font-weight:600;text-align:center}
@@ -308,7 +310,7 @@ const CSS = `
 
 export const signed = v => v < 0 ? `−${-v}` : `${v}`;
 
-const page = ({ title, cta, top, goal }) => `
+const page = ({ title, cta, top, goal, leave }) => `
 <canvas></canvas>
 <div class="mg-top">${top}
   <div class="mg-road"><b data-id="road"></b></div>
@@ -316,13 +318,15 @@ const page = ({ title, cta, top, goal }) => `
 </div>
 <div class="mg-goal" data-id="goal"><div class="mg-chip" data-id="minePill"><span data-id="mine"></span><span class="mg-stars" data-id="stars"></span></div>${goal}</div>
 <div class="mg-tip" data-id="tip" hidden></div>
-<div class="mg-start" data-id="start"><h1>${title}</h1><div class="mg-goals"><p data-id="startLine"></p><p data-id="goalLine"></p><div class="mg-marks" data-id="goalMarks"></div></div><b>${cta}</b></div>
-<div class="mg-shade" data-id="menu" hidden><div class="mg-card"><h2>Paused</h2><button class="hot" data-do="resume">Keep going</button><button data-do="again">Start over</button><button data-do="sound" data-id="sound"></button></div></div>
+<div class="mg-start" data-id="start"><h1>${title}</h1><div class="mg-goals"><p data-id="startLine"></p><p data-id="goalLine"></p><div class="mg-marks" data-id="goalMarks"></div>${leave ? '<small>This is game money, not your own.</small>' : ''}</div><b>${cta}</b>${leave ? '<button class="mg-leave" data-do="leave">Leave</button>' : ''}</div>
+<div class="mg-shade" data-id="menu" hidden><div class="mg-card"><h2>Paused</h2><button class="hot" data-do="resume">Keep going</button><button data-do="again">Start over</button><button data-do="sound" data-id="sound"></button>${leave ? '<button data-do="leave">Leave</button>' : ''}</div></div>
 <div class="mg-shade" data-id="end" hidden><div class="mg-card mg-end"><h2 data-id="endTitle"></h2><div class="mg-marks" data-id="endMarks"></div><dl data-id="sums"></dl><p data-id="line" aria-live="polite"></p><p class="next" data-id="next"></p><p class="best" data-id="best"></p><div class="mg-row"><button data-do="done">Done</button><button class="hot" data-do="again">Go again</button></div></div></div>`;
 
 /**
  * Everything around a game that is not the game: the start, pause and end screens, sound, the frame loop and the controls.
  * Call `open(hooks)` last. It returns the function that stops the game.
+ *
+ * `leave` is called when the player leaves with no finished round. Without it there are no Leave buttons.
  *
  * hooks  mode()        'ready', 'run' and 'card' mean the same in every game. The rest are the game's own.
  *        layout(W, H)  the screen has a new size: draw the pictures again
@@ -333,9 +337,9 @@ const page = ({ title, cta, top, goal }) => `
  *        down(e), move(e), up(e)   the thumb. key(code), keyUp(code) for the codes in `keys`
  *        resumed()     back from the pause menu
  */
-export function shell(el, { title, cta, top = '', goal = '', css = '', money = '', level, speed, sound, seed, done, makeAudio }) {
+export function shell(el, { title, cta, top = '', goal = '', css = '', money = '', level, speed, sound, seed, done, leave, makeAudio }) {
   const root = document.createElement('div');
-  root.className = 'mg'; root.innerHTML = `<style>${CSS}${css}</style>${page({ title, cta, top, goal })}`;
+  root.className = 'mg'; root.innerHTML = `<style>${CSS}${css}</style>${page({ title, cta, top, goal, leave })}`;
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   el.append(root);
   const ui = {}; for (const n of root.querySelectorAll('[data-id]')) ui[n.dataset.id] = n;
@@ -431,7 +435,9 @@ export function shell(el, { title, cta, top = '', goal = '', css = '', money = '
     again() { s.paused = false; document.activeElement?.blur(); reset(); begin(); run(); },
     sound() { muted = !muted; if (muted) s.audio?.mute(true); else { s.openAudio(); if (s.paused) s.audio.ctx.suspend(); } s.catchUp(); soundLabel(); },
     // The best round counts, so playing again can only help.
-    done() { if (sent || !best) return; sent = true; done({ score: best.score, line: best.line }); },
+    done() { if (sent || !best) return; sent = true; done({ score: best.score, stars: best.stars, line: best.line }); },
+    // A finished round still counts for someone who leaves in the middle of the next one.
+    leave() { if (best) act.done(); else if (!sent) { sent = true; leave(); } },
   };
 
   const used = e => on.keys.includes(e.code);
@@ -440,7 +446,7 @@ export function shell(el, { title, cta, top = '', goal = '', css = '', money = '
   const onMove = e => { if (!s.paused) on.move?.(e); };
   const onUp = e => on.up?.(e);
   const onKey = e => {
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) (s.paused ? resume : pause)(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) { if (leave && e.code === 'Escape' && on.mode() === 'ready') act.leave(); else (s.paused ? resume : pause)(); } return; }
     if (!used(e) || s.paused || on.mode() === 'card') return;
     e.preventDefault(); if (e.repeat) return; if (on.mode() === 'ready') begin(); else on.key(e.code);
   };

@@ -23,9 +23,9 @@ const CSS = `
 const spareText = n => n < 0 ? `Over by $${-n}` : `To spare $${n}`;
 
 /** Starts the game inside `el`, which fills the screen. Returns a function that stops it. */
-export function start(el, { level, look, relaxed = false, calm = false, sound = true, seed = 1, done = () => {} }) {
+export function start(el, { level, look, relaxed = false, calm = false, sound = true, seed = 1, done = () => {}, leave }) {
   const speed = level.bpm / 60 * (relaxed ? RELAXED : 1); // beats in a second
-  const sh = shell(el, { title: info.name, cta: 'Tap to start', top: TOP, goal: GOAL, css: CSS, money: '$', level, speed, sound, seed, done, makeAudio });
+  const sh = shell(el, { title: info.name, cta: 'Tap to start', top: TOP, goal: GOAL, css: CSS, money: '$', level, speed, sound, seed, done, leave, makeAudio });
   const { root, ui, g, play, tip } = sh;
   const chance = random(seed ^ 0x5bd1), colors = dress(look), bits = makeBits(calm, chance), { spray, say } = bits;
   const total = level.orders.reduce((n, o) => n + o.waves.length, 0), budget = level.orders.reduce((n, o) => n + o.need * o.usual, 0);

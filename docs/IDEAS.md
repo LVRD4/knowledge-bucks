@@ -295,12 +295,12 @@ Let five children play the first month, then ask "What is the safety jar for?" a
 
 - In 1,000 simulated games for each of three saving habits, the typical player finishes all four rooms between months 5 and 11. The last new feature opens in month 7.
 - Sorting is always 14 parcels at the same difficulty.
-- Debt Drag and Unit Price Slice are built in `arcade/` but not connected to the game.
+- Debt Drag and Unit Price Slice have one level each.
 
 ### What to build
 
 1. **Coming up. Built.** The month report ends with up to three true things about next month, such as "Your strawberries will be ready", "$90 to go for your beanbag" and "The bank starts making loans". No countdowns, and nothing is lost by waiting. The message about taking a break stays.
-2. **Mini games on the island.** Connect the two that exist, with levels, stars and personal bests. Section 10 says where they go. Replays use no shift and pay nothing, so nobody grinds them for money.
+2. **Mini games on the island. The first two are built,** with stars and personal bests. More levels come next. Section 10 says where they go. Replays use no shift and pay nothing, so nobody grinds them for money.
 3. **Fishing you can plan.** See below.
 4. **Neighbors with ongoing stories.** They remember what you did, such as whether you lent Dez money. They are glad to see you and never say they missed you or needed you.
 
@@ -510,12 +510,12 @@ Rules for the games, wherever they are played:
 
 - Free to play, as often as you like. No tokens, tickets or energy.
 - Replays use no shift and pay nothing, as section 7 says.
-- Coins and dollars inside a mini game are not the player's money. The start and end screens say so.
+- Coins and dollars inside a mini game are not the player's money. The card and the start screen say so.
 - Nothing is locked behind a score. A month or a visit opens a game, so a child who finds one hard can still try the next.
 
 ### How to build it
 
-1. **Two games in town.** Add a "Play" button at the bank and the market. Both games already start and stop the same way and take the player's look, relaxed mode, calm mode and sound. Bring them into the built game files, so they work offline. Pause the island while one is open. Best scores already have a place in the save, next to the ones for sorting and checkout.
+1. **Two games in town. Built.** A card with a "Play" button sits in the bank and market screens. The island stands still while a game is open, and the save keeps the best score and stars.
 2. **The whole house.** Draw full walls, a roof and a door in `packages/game/js/island.js`. The roof and front wall must be separate from the rest of the town, which is drawn once and never changes, so they can be hidden when you are inside. Check that the camera never gets stuck behind a wall at 390 px wide.
 3. **Sit, play and feed.** The beanbag and sofa, the gaming desk with its list of games, and the fish tank. These three show whether children care.
 4. **The rest of the furniture,** a few at a time. The bookshelf waits for the word book.
@@ -527,9 +527,12 @@ None of this changes money, so `packages/sim` stays as it is. The words for each
 
 Watch what children do in the month after they reach their first goal. If they go home and use what they bought without being told, it works. If they buy it, look once and leave, make the furniture they have more fun before adding more.
 
+### Decided on December 30, 2026
+
+- **Debt Drag opens in month 2,** with the bank. Children see what debt does before they can borrow in month 3.
+
 ### Needs a decision first
 
-- **When Debt Drag opens.** The bank opens in month 2 and loans in month 3. Month 3 fits the lesson best. Month 2 gives children something new sooner, and shows them what debt does before they can borrow. Month 2 is the suggestion.
 - **Resting on "Stop for today".** If the bed ends the visit now and ends the day later (section 4), one button would mean two things. Pick one meaning before building it.
 
 ## Suggested order
@@ -537,7 +540,7 @@ Watch what children do in the month after they reach their first goal. If they g
 1. **The first month you can see and touch.** "Coming up", the other half of this step, is built. Teaching money is what the game is for, and confused children leave early.
 2. **Mix up the answer buttons.** Small, and it has to come before any child tests the game.
 3. **"Stop for today", and the question for home.** They give a reason to come back from any point in the month.
-4. **Connect the two finished mini games,** at the bank and the market (section 10). They are the most replayable things we have, and they are already built.
+4. **Connect the two finished mini games. Built,** at the bank and the market (section 10).
 5. **A whole house, then furniture you can use,** starting with the beanbag, sofa, gaming desk and fish tank (section 10). Furniture is what children save for, so it should be worth reaching.
 6. **Dez's phone game as a card, bait you choose, and ideas that come back with new numbers.** All are small.
 7. **Choose your job, then promotions, starting with sorting.** Both use the same record of how each job is going. A better job is a reason to play another month. It also makes a trip easier to save for.

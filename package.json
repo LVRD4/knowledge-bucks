@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test packages/sim/test/sim.test.ts",
+    "test": "node --test packages/sim/test/sim.test.ts arcade/test/levels.test.js arcade/test/slice.test.js",
     "test:browser": "playwright test",
     "balance": "node scripts/balance.ts",
     "garden": "node scripts/garden.ts",

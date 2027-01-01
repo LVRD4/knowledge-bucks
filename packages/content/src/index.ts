@@ -345,6 +345,12 @@ export const people = {
   theo: { name: "Theo", lines: ["Between us, always check the price of one, not the price of the pack.", "That sale sign? It has been there since spring.", "You can sell furniture back to us, but only for half."] },
 };
 
+/** The mini games out in town, by id. Their own words are in arcade/. */
+export const minis: Record<string, { about: string }> = {
+  "debt-drag": { about: "Pull a debt that grows, and pay it off before it gets too heavy." },
+  "unit-price-slice": { about: "Packs fly up. Slice the ones with the best price for one." },
+};
+
 export const looks = [
   { name: "Ari", skin: "#8d5a3a", hair: "#2a1d1a", top: "#ff5a4e", leg: "#2f4d8f", shoe: "#ffffff", bag: "#ffd24d" },
   { name: "Bea", skin: "#f0c39c", hair: "#c9602f", top: "#36a18b", leg: "#5a4632", shoe: "#ffffff", bag: "#ff8fa8", puff: 1 },

@@ -1,7 +1,7 @@
 // Connects the money rules (engine/) to the island on screen.
 // Money is only ever changed by do_(), which calls apply() from the rules.
 import {apply,cardLimit,cardRoom,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
-import {aMonth,coming,content,firstPay,looks,people,skills} from '../../content/src/index.ts';
+import {aMonth,coming,content,firstPay,looks,minis,people,skills} from '../../content/src/index.ts';
 import {at,box,ball,cyl,cv,draw,glow,grow,LIVE,look,mesh,mul,STILL,upload} from './render.js';
 import {buildWorld,BEDS,doorOf,drawBed,drawBoot,drawCart,drawCrop,drawDoor,drawFish,drawRod,drawStock,drawTown,furn,parcelBox,plantSpots,hits as blocked,HOME,HOUSES,person,solids,SPOTS} from './island.js';
 
@@ -9,6 +9,7 @@ import {play,setSound} from './sound.js';
 import {amountOf,celebrate,clearMoney,dropLabel,hold as holdMoney,LANDS,playRows,setupMoney,showMoney,shown,signed,usd} from './money.js';
 import {checkout,fishing,sort} from './games.js';
 import {payday} from './jars.js';
+import {miniAt,openMini,starsOf} from './arcade.js';
 import {pretendMonth} from './month.js';
 import {clock,drawLife,dust,fall,hearts as heartsAt,move,pose,puff,soil,splash,spring,stepLife,toss} from './life.js';
 
@@ -19,7 +20,7 @@ const ITEMS=content.items,itemName=k=>/'s /.test(ITEMS[k].name)?ITEMS[k].name:lo
 
 /* ---------- State and saving ---------- */
 // G is the money game (the rules own it). U is only about the screen: where you stand, how you look.
-const freshU=()=>({look:-1,x:0,z:-3.2,a:PI,view:'walk',parcel:-1,next:2,sound:true,told:{},prices:{},best:{},slow:false});
+const freshU=()=>({look:-1,x:0,z:-3.2,a:PI,view:'walk',parcel:-1,next:2,sound:true,told:{},prices:{},best:{},mini:{},slow:false});
 let G=newGame(Date.now()%1e9|0,'gaming',content),U=freshU(),monthStart=null,hold=null;
 const pack=()=>({g:G,u:U,m:monthStart});
 const unpack=o=>{const g=loadSave(o?.g,content);if(!g)return false;G=g;U={...freshU(),...o.u};monthStart=loadSave(o.m,content);return true};
@@ -138,7 +139,7 @@ const closeSheet=ev=>{const list=ev.filter(e=>e.type==='money'||e.type==='borrow
   const all=list.reduce((a,e)=>a+amountOf(e),0);let over=false,end=()=>{};list.forEach(holdMoney);ui();
   sheet(`<h2>End of month ${G.report.month}</h2>${list.map(e=>logRow(e.type==='borrowed'?{...e,owe:e.amount}:e,'step')).join('')}<div class="row step sum"><div>All together</div><b>${all?signed(all):usd(0)}</b></div><div class="end"><button class="hot" data-do="go">Skip</button></div>`,{go:()=>{if(over){clearMoney();reportSheet()}else end()}},true);
   end=playRows([...$('sheet').querySelectorAll('.step')],list,{tick:e=>play(amountOf(e)>0?'coin':'tick'),done:()=>{over=true;$('sheet').querySelector('[data-do=go]').textContent='Next'}})};
-const NEW={2:'The furniture store needs help at the checkout. The market is open, so you can sell what you grow. The bank is open too, south of the houses.',3:'The bank makes loans now, and the depot has an electric cart for sale. Go to the bank to see both, and your trust score.',4:'You are on the payroll now. Tax comes out of each paycheck, and you see it on your pay stub.',5:'The bank sells insurance, and the investment office is open. It sells town bonds and a fund.',6:'You can ask the bank for a credit card. It is easy to use and easy to get wrong, so read how the bill works first.',7:'You can now buy shares in single companies at the investment office.'};
+const NEW={2:'The furniture store needs help at the checkout. The market is open, so you can sell what you grow. The bank is open too, south of the houses. Each one has a mini game to play for fun: Debt Drag at the bank, and Unit Price Slice at the market.',3:'The bank makes loans now, and the depot has an electric cart for sale. Go to the bank to see both, and your trust score.',4:'You are on the payroll now. Tax comes out of each paycheck, and you see it on your pay stub.',5:'The bank sells insurance, and the investment office is open. It sells town bonds and a fund.',6:'You can ask the bank for a credit card. It is easy to use and easy to get wrong, so read how the bill works first.',7:'You can now buy shares in single companies at the investment office.'};
 const soonText=x=>x.kind==='goal'?(x.left?coming.goal(itemName(x.item),usd(x.left)):coming.canBuy(itemName(x.item))):x.kind==='opens'?`Month ${x.month}: ${x.what.map(k=>coming.opens[k]).join(' ')}`:x.kind==='crop'?coming.crop(low(content.crops[x.crop].name),x.month):x.kind==='bond'?coming.bond(usd(x.back),x.month):x.kind==='nextGoal'?coming.nextGoal:coming[x.kind](x.month);
 const soonCard=()=>{const list=comingUp(G,content);return list.length?`<div class="soon"><h3>${coming.title}</h3><ul>${list.map(x=>`<li>${soonText(x)}</li>`).join('')}</ul></div>`:''};
 const reportSheet=()=>{const r=G.report,story=[];
@@ -162,6 +163,15 @@ const noteSheet=()=>{const next=[...SKILLS].sort((a,b)=>skillStatus(G,a).good-sk
 
 $('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('sheet').dataset.must)shut()});
 
+/* ---------- Mini games ---------- */
+// The island stands still while one is open. `again` draws the screen it was opened from, with the new stars.
+let playing=false;
+const STAR='<svg viewBox="0 0 24 24"><path d="m12 1.8 3.1 6.7 7.3.9-5.4 5 1.4 7.2L12 18l-6.4 3.6L7 14.4l-5.4-5 7.3-.9z"/></svg>';
+const miniCard=place=>{const{id,name}=miniAt(place),b=U.mini[id],n=starsOf(id);
+  return`<div class="mini"><div><b>${name}</b><small>${minis[id].about}</small><span class="stars" role="img" aria-label="${b?.stars||0} of ${n} stars">${Array.from({length:n},(_,i)=>`<i class="${i<(b?.stars||0)?'on':''}">${STAR}</i>`).join('')}</span><small>${b?`Best score ${b.score} of 100.`:'Not played yet.'} Free to play, and never uses your money.</small></div><div><button class="hot" data-do="mini" aria-label="Play ${name}">Play</button><button data-do="easy" aria-pressed="${!!U.slow}">${U.slow?'Slower: on':'Slower: off'}</button></div></div>`};
+const miniDo=(place,again)=>({easy:()=>{const t=$('sheet').scrollTop;U.slow=!U.slow;again();$('sheet').scrollTop=t},mini:()=>{const{id}=miniAt(place),t=$('sheet').scrollTop;playing=true;for(const k in keys)delete keys[k];path=[];save();
+  openMini(id,{look:looks[max(0,U.look)],relaxed:!!U.slow,calm,sound:U.sound,seed:Date.now()%1e9|0},r=>{if(r){const b=U.mini[id];U.mini[id]={score:max(b?.score||0,r.score),stars:max(b?.stars||0,r.stars)}}playing=false;requestAnimationFrame(frame);save();again();$('sheet').scrollTop=t;$('sheet').querySelector('[data-do=mini]').focus({preventScroll:true})})}});
+
 /* ---------- Garden, market and neighbors ---------- */
 const CR=content.crops,DOT={lettuce:'#8edb5e',tomato:'#ff4f3d',berry:'#ff3b5c',pumpkin:'#ff8a2b'},dot=k=>`<span class="dot" style="background:${DOT[k]}"></span>`;
 const gardenSheet=()=>{const top=isOpenGarden?$('sheet').scrollTop:0;isOpenGarden=true;const g=RULES.garden,stock=Object.entries(G.stock);
@@ -179,15 +189,15 @@ const bedScene=()=>{const i=G.beds.length-1,[x,z]=BEDS[i];newBed=clock()+.3;afte
 let isOpenGarden=false,flyers=false;
 const standSheet=()=>{const ids=Object.keys(G.stock),st=RULES.stand,p=k=>clamp(U.prices[k]||CR[k].fair,1,CR[k].fair*2);
   if(G.marketDone)return resultSheet();
-  if(!ids.length)return sheet(`<h2>Market stand</h2><p>You have nothing to sell yet. Plant seeds in the garden next to your home, then pick them when they are ripe.</p><div class="end"><button class="hot" data-x>OK</button></div>`);
+  if(!ids.length)return sheet(`<h2>Market stand</h2><p>You have nothing to sell yet. Plant seeds in the garden next to your home, then pick them when they are ripe.</p>${miniCard('market')}<div class="end"><button class="hot" data-x>OK</button></div>`,miniDo('market',standSheet));
   sheet(`<h2>Market day</h2><p>Set your prices. Each customer has a top price in mind, and you can't see it. Fair prices bring people back next month.${Object.values(G.friends).some(f=>!f.given)?' Giving a neighbor a present? Do that before you open.':''}</p>${ids.map(k=>{const x=CR[k],s=G.stock[k];return`<div class="jar"><label for="p-${k}"><span>${dot(k)}${x.name}<small>${s.n} to sell. Seeds cost you about ${usd(max(1,round(s.cost/s.n)))} each. Usual price ${usd(x.fair)}.${x.keeps?'':' Goes bad this month.'}</small></span><b id="q-${k}">${usd(p(k))}</b></label><input type="range" id="p-${k}" min="1" max="${x.fair*2}" value="${p(k)}"></div>`}).join('')}
-  ${row('Booth',`<b>${usd(st.booth)}</b>`)}${row('Flyers',`<button data-do="fly" aria-pressed="${flyers}">${flyers?'Added, '+usd(st.flyers):'Add, '+usd(st.flyers)}</button>`,`About ${st.flyerCustomers} more customers`)}<p>${G.regulars?`${s_(G.regulars,'regular customer')} will stop by because of your fair prices. `:''}${G.boost?`${G.boost} extra people plan to come.`:''}</p><div class="end"><button data-x>Not yet</button><button class="hot" data-do="go" ${G.cash>=st.booth+(flyers?st.flyers:0)?'':'disabled'}>Open the stand</button></div>`,
-  {fly:()=>{flyers=!flyers;const t=$('sheet').scrollTop;standSheet();$('sheet').scrollTop=t},go:()=>{const prices=Object.fromEntries(ids.map(k=>[k,p(k)]));if(do_({type:'openStand',prices,flyers})){flyers=false;resultSheet(true)}}});
+  ${row('Booth',`<b>${usd(st.booth)}</b>`)}${row('Flyers',`<button data-do="fly" aria-pressed="${flyers}">${flyers?'Added, '+usd(st.flyers):'Add, '+usd(st.flyers)}</button>`,`About ${st.flyerCustomers} more customers`)}<p>${G.regulars?`${s_(G.regulars,'regular customer')} will stop by because of your fair prices. `:''}${G.boost?`${G.boost} extra people plan to come.`:''}</p>${miniCard('market')}<div class="end"><button data-x>Not yet</button><button class="hot" data-do="go" ${G.cash>=st.booth+(flyers?st.flyers:0)?'':'disabled'}>Open the stand</button></div>`,
+  {...miniDo('market',standSheet),fly:()=>{flyers=!flyers;const t=$('sheet').scrollTop;standSheet();$('sheet').scrollTop=t},go:()=>{const prices=Object.fromEntries(ids.map(k=>[k,p(k)]));if(do_({type:'openStand',prices,flyers})){flyers=false;resultSheet(true)}}});
   for(const k of ids)$('p-'+k).oninput=e=>{U.prices[k]=+e.target.value;$('q-'+k).textContent=usd(+e.target.value)}};
-const resultSheet=fresh=>{const m=G.market;if(!m)return sheet('<h2>Market stand</h2><p>Market day is over for this month.</p><div class="end"><button class="hot" data-x>OK</button></div>');
+const resultSheet=fresh=>{const m=G.market;if(!m)return sheet(`<h2>Market stand</h2><p>Market day is over for this month.</p>${miniCard('market')}<div class="end"><button class="hot" data-x>OK</button></div>`,miniDo('market',resultSheet));
   const c=w=>m.visits.filter(v=>v.why===w).length,left=Object.entries(G.stock),skin=['#f0c39c','#8d5a3a','#e3b083','#5f3b28','#c98a5e','#f5d3b8'],hair=['#2a1d1a','#c9602f','#5b2f6b','#e6b84a','#1b1718'];
   const why=m.regulars>0?'People liked your prices. More of them will come back.':'Many people left without buying. Fewer will come back.',hint=c('gone')>=3?'You sold out early. You could grow more, or charge a little more.':c('price')>m.visits.length*.45?'A lower price might earn more in total.':left.length?'You had more food than customers. Try a lower price, flyers or fewer beds.':'Your prices and your harvest were a good match.';
-  sheet(`<h2>${m.profit>0?`You made ${usd(m.profit)}`:m.profit<0?`You lost ${usd(-m.profit)}`:'You broke even'}</h2><div class="crowd">${m.visits.map((v,i)=>`<span class="v ${v.why}" style="--d:${fresh?i*.09:0}s"><span class="face" style="background:${skin[i*7%6]};--h:${hair[i*3%5]}"></span>${v.why==='bought'?`<em>${dot(v.crop)}${v.n}</em>`:v.why==='price'?'Too much':'Sold out'}</span>`).join('')}</div>${row('Sales',`<b>${usd(m.revenue)}</b>`,'Revenue: all the money that came in')}${row('Seeds for what you sold',`<b>−${usd(m.seeds)}</b>`)}${row('Booth'+(m.flyers?' and flyers':''),`<b>−${usd(m.booth+m.flyers)}</b>`)}${row('Profit',`<b>${usd(m.profit)}</b>`,'What is left after your costs')}<p style="margin-top:12px">${hint} ${why}</p>${left.length?`<p>Left over: ${left.map(([k,q])=>`${q.n} ${low(CR[k].name)}`).join(', ')}. A neighbor might like some.</p>`:''}<div class="end"><button class="hot" data-x>Done</button></div>`)};
+  sheet(`<h2>${m.profit>0?`You made ${usd(m.profit)}`:m.profit<0?`You lost ${usd(-m.profit)}`:'You broke even'}</h2><div class="crowd">${m.visits.map((v,i)=>`<span class="v ${v.why}" style="--d:${fresh?i*.09:0}s"><span class="face" style="background:${skin[i*7%6]};--h:${hair[i*3%5]}"></span>${v.why==='bought'?`<em>${dot(v.crop)}${v.n}</em>`:v.why==='price'?'Too much':'Sold out'}</span>`).join('')}</div>${row('Sales',`<b>${usd(m.revenue)}</b>`,'Revenue: all the money that came in')}${row('Seeds for what you sold',`<b>−${usd(m.seeds)}</b>`)}${row('Booth'+(m.flyers?' and flyers':''),`<b>−${usd(m.booth+m.flyers)}</b>`)}${row('Profit',`<b>${usd(m.profit)}</b>`,'What is left after your costs')}<p style="margin-top:12px">${hint} ${why}</p>${left.length?`<p>Left over: ${left.map(([k,q])=>`${q.n} ${low(CR[k].name)}`).join(', ')}. A neighbor might like some.</p>`:''}${miniCard('market')}<div class="end"><button class="hot" data-x>Done</button></div>`,miniDo('market',resultSheet))};
 const hearts=f=>`<span class="hearts" role="img" aria-label="Friendship ${min(f.points,RULES.friendAt)} of ${RULES.friendAt}">${Array.from({length:RULES.friendAt},(_,i)=>`<i class="${i<f.points?'on':''}"></i>`).join('')}</span>`;
 const talkSheet=(id,after)=>{const p=people[id],n=NPC.find(q=>q.id===id);if(!after){n.i=((n.i??-1)+1)%p.lines.length;do_({type:'talk',who:id});if(sheetUp())return;greet(n)}
   const f=G.friends[id],ids=Object.keys(G.stock),likes=content.friends[id].likes;
@@ -205,7 +215,7 @@ const bankSheet=()=>{const saved=G.jars.goal+G.jars.safety,ins=RULES.insurance;
   sheet(`<h2>Bank</h2><p>${G.bank?'Your bills jar is a checking account, for money you will use soon. Your goal and safety jars are savings accounts, which earn interest.':'Open an account and your savings earn interest. That is money the bank pays you for keeping yours there. Compare the two before you pick.'}</p><h3>Accounts</h3>${Object.entries(content.banks).map(([id,b])=>{const m=bankMonth(G,content,id);return row(b.name,G.bank===id?'<b>Yours</b>':`<button data-do="open" data-v="${id}" class="${G.bank?'':'hot'}">${G.bank?'Switch':'Open'}</button>`,`${b.about} On your ${usd(saved)} saved now: ${usd(m.interest)} interest, ${usd(m.fee)} fee.`)}).join('')}
   <h3>Insurance</h3>${isOpen(G,'insurance')?`<p>Pay ${usd(ins.cost)} every month. If you crash the cart or a storm hits, you pay ${usd(ins.youPay)} and the insurance pays the rest. Most months nothing happens, and you do not get the ${usd(ins.cost)} back.</p>${row('Accident insurance',`<button data-do="ins">${G.insured?'Stop':'Start'}</button>`,G.insured?'You are covered':'You are not covered')}`:`<p>Opens in month ${RULES.opens.insurance}.</p>`}
   <h3>Borrowing</h3>${isOpen(G,'loan')?row('Loans, cards and trust','<button data-do="credit">Look</button>',`Your trust score is ${G.trust} of 100`):`<p>Opens in month ${RULES.opens.loan}.</p>`}
-  <p style="margin-top:12px"><small>Interest here is faster than at a real bank, so you can see it grow.</small></p><div class="end"><button class="hot" data-x>Done</button></div>`,{open:v=>{if(do_({type:'openAccount',bank:v})){play('coin');bankSheet()}},ins:()=>{if(do_({type:'setInsurance',on:!G.insured}))bankSheet()},credit:()=>creditSheet()})};
+  ${miniCard('bank')}<p style="margin-top:12px"><small>Interest here is faster than at a real bank, so you can see it grow.</small></p><div class="end"><button class="hot" data-x>Done</button></div>`,{...miniDo('bank',bankSheet),open:v=>{if(do_({type:'openAccount',bank:v})){play('coin');bankSheet()}},ins:()=>{if(do_({type:'setInsurance',on:!G.insured}))bankSheet()},credit:()=>creditSheet()})};
 /* ---------- Borrowing ---------- */
 const trustWords=t=>{const[a,b,c]=RULES.loan.rates;return t>=a.trust?'Banks trust you. You get their cheapest loans.':t>=b.trust?'Banks will lend to you. A higher score makes loans cheaper.':t>=c.trust?'Banks are careful with you. Loans cost more.':'No bank will lend to you yet.'};
 const creditSheet=()=>{const ct=content.cart,C=RULES.card,k=G.card,L=G.loan,hold=G.owed>0,off=loanPayoff(G),m=k?.due?onlyMinimum(k.due):null,bill=k?min(k.due,G.cash):0;
@@ -316,7 +326,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(U.view==='god')zoom=clamp(
 const st=$('stick'),knob=(x,y)=>{stick.x=x;stick.y=y;$('knob').style.transform=`translate(${x*36}px,${y*36}px)`};
 const sm=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46,l=max(1,hypot(x,y));knob(x/l,y/l)};
 st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);sm(e)});st.addEventListener('pointermove',e=>st.hasPointerCapture(e.pointerId)&&sm(e));for(const t of['pointerup','pointercancel'])st.addEventListener(t,()=>knob(0,0));
-addEventListener('keydown',e=>{if(show){if(!e.repeat){e.preventDefault();endScene()}return}if(sheetUp()){if(e.key==='Escape'&&!$('sheet').dataset.must)shut();
+addEventListener('keydown',e=>{if(playing)return;if(show){if(!e.repeat){e.preventDefault();endScene()}return}if(sheetUp()){if(e.key==='Escape'&&!$('sheet').dataset.must)shut();
     if(e.key==='Tab'){const f=[...$('sheet').querySelectorAll('button:not(:disabled),input')],a=document.activeElement;if(f.length&&(e.shiftKey?a===f[0]||a===$('sheet'):a===f.at(-1))){e.preventDefault();f.at(e.shiftKey?-1:0).focus()}}return}
   if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=low(e.key);keys[k]=1;if(k.startsWith('arrow'))e.preventDefault();if(e.repeat)return;if(k==='g')setView(U.view==='god'?'walk':'god');if(k==='e'&&!$('act').hidden)$('act').click()});
 addEventListener('keyup',e=>delete keys[low(e.key)]);addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
@@ -360,7 +370,7 @@ const render=()=>{const dpr=min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.cli
   const spot=(b,x,y,z,on,keep)=>{const p=on?project(x,y,z):null;if(p&&keep)p[0]=clamp(p[0],61,W-61);const ok=p&&p[0]>60&&p[0]<W-60&&p[1]>topEdge&&p[1]<H-footEdge;b.style.visibility=ok?'visible':'hidden';if(ok)b.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`};
   for(const k in SPOTS){const s=SPOTS[k];spot(lab[k],s.x,s.ly,s.lz,!hold&&!(k==='home'&&(inHome()||(U.view==='god'&&zoom<.7))))}
   const d=U.parcel>=0?doorOf(U.parcel):SPOTS.home;spot(lab.drop,d.x,4.9,d.z,U.parcel>=0&&!hold,U.view==='god')};
-let last=0,acc=0,run=true;const frame=t=>{if(!run)return;const dt=min(.05,(t-last)/1000||.016);last=t;update(dt);render();acc+=dt;if(acc>.12){acc=0;ui()}requestAnimationFrame(frame)};
+let last=0,acc=0,run=true;const frame=t=>{if(!run||playing)return;const dt=min(.05,(t-last)/1000||.016);last=t;update(dt);render();acc+=dt;if(acc>.12){acc=0;ui()}requestAnimationFrame(frame)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 window.town={update,render,ui,route,setView,get G(){return G},get U(){return U},npc:NPC,stop(){run=false}};
 ui();requestAnimationFrame(frame);

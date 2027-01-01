@@ -26,9 +26,9 @@ const TOP = `
 const GOAL = `<div class="mg-chip" data-id="bill" hidden>${HOUSE}<span data-id="billText"></span></div>`;
 
 /** Starts the game inside `el`, which fills the screen. Returns a function that stops it. */
-export function start(el, { level, look, relaxed = false, calm = false, sound = true, seed = 1, done = () => {} }) {
+export function start(el, { level, look, relaxed = false, calm = false, sound = true, seed = 1, done = () => {}, leave }) {
   const speed = level.bpm / 60 * (relaxed ? RELAXED : 1); // beats in a second
-  const sh = shell(el, { title: info.name, cta: 'Tap to run', top: TOP, goal: GOAL, css: CSS, level, speed, sound, seed, done, makeAudio });
+  const sh = shell(el, { title: info.name, cta: 'Tap to run', top: TOP, goal: GOAL, css: CSS, level, speed, sound, seed, done, leave, makeAudio });
   const { root, ui, g, face, play, tip } = sh, pips = [...root.querySelectorAll('.mg-pips i')];
   const chance = random(seed ^ 0x5bd1), colors = dress(look), bits = makeBits(calm, chance), { spray, say } = bits;
 
