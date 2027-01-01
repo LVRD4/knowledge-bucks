@@ -1,6 +1,6 @@
 // Connects the money rules (engine/) to the island on screen.
 // Money is only ever changed by do_(), which calls apply() from the rules.
-import {apply,cardLimit,cardRoom,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
+import {apply,cardLimit,cardRoom,choicesNow,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
 import {aMonth,coming,content,firstPay,looks,minis,people,skills,survey} from '../../content/src/index.ts';
 import {at,box,ball,cyl,cv,draw,glow,grow,LIVE,look,mesh,mul,STILL,upload} from './render.js';
 import {buildWorld,BEDS,doorOf,drawBed,drawBoot,drawCart,drawCrop,drawDoor,drawFish,drawRod,drawStock,drawTown,furn,parcelBox,plantSpots,hits as blocked,HOME,HOUSES,person,solids,SPOTS} from './island.js';
@@ -135,7 +135,7 @@ const buy=k=>{const i=ITEMS[k],fromCash=max(0,i.price-(goalMissing(G,content).in
   const go=()=>bought(k);
   if(fromCash&&gap>0&&!G.shiftsLeft)sheet(`<h2>Bill money</h2><p>After buying the ${low(i.name)}, you would be ${usd(gap)} short for this month's bills. Your safety and goal jars would be used first. Anything still missing becomes a payment plan.</p><div class="end"><button data-do="n">Not now</button><button class="hot" data-do="y">Buy anyway</button></div>`,{n:shopSheet,y:go});else go()};
 
-const cardSheet=()=>{const e=content.events[G.event];if(!e)return;play('card');sheet(`<p class="who">${e.speaker}</p><h2>${e.title}</h2><p>${e.text}</p><div class="pick">${e.choices.map(c=>`<button data-do="c" data-v="${c.id}">${c.label}</button>`).join('')}</div>`,{c:v=>{const c=e.choices.find(q=>q.id===v);do_({type:'answerEvent',choice:v});sheet(`<p class="who">${e.speaker}</p><h2>${c.label}</h2><p>${c.result}</p><div class="end"><button class="hot" data-x>OK</button></div>`)}},true)};
+const cardSheet=()=>{const e=content.events[G.event];if(!e)return;play('card');sheet(`<p class="who">${e.speaker}</p><h2>${e.title}</h2><p>${e.text}</p><div class="pick">${choicesNow(G,content).map(c=>`<button data-do="c" data-v="${c.id}">${c.label}</button>`).join('')}</div>`,{c:v=>{const c=e.choices.find(q=>q.id===v);do_({type:'answerEvent',choice:v});sheet(`<p class="who">${e.speaker}</p><h2>${c.label}</h2><p>${c.result}</p><div class="end"><button class="hot" data-x>OK</button></div>`)}},true)};
 
 const endSheet=()=>{const due=billsDue(G,content),left=G.shiftsLeft;sheet(`<h2>End month ${G.month}?</h2><p>${left?`You can still work ${s_(left,'more shift')}.`:'All your shifts are done.'} Bills are ${usd(due)} and your bills jar has ${usd(G.jars.bills)}.${G.jars.bills<due?' The rest comes from spending money, then safety, then goal.':''}</p><div class="end"><button data-x>Keep playing</button><button class="hot" data-do="go">End month</button></div>`,{go:()=>{if(hold)stow();U.parcel=-1;clearMoney();const ev=do_({type:'endMonth'},true);if(!ev)return;monthStart=structuredClone(G);play('month');closeSheet(ev)}})};
 // Every change at the end of the month, one after another. A tap shows the rest at once.

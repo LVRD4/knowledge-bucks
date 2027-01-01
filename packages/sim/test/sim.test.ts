@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apply, bankMonth, billLines, billsDue, cardLimit, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
+import { apply, bankMonth, billLines, billsDue, cardLimit, choicesNow, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
 import { aMonth, checkContent, coming, content as c, firstPay, survey } from "../../content/src/index.ts";
 import { answersAsText, questionsFor } from "../../game/js/survey.js";
 
@@ -45,6 +45,42 @@ test("playtest questions: the copied answers say what was picked, typed and left
   const [one, two] = text.split("Player 2");
   for (const part of ["Player 1, in month 1", "Play another month", "Put money in the bills jar (right)", "\"For when things break\"", "No answer"]) assert.ok(one!.includes(part), part);
   assert.ok(two!.includes("Buy something for my room (not right)"));
+});
+
+test("event cards: every answer lands in every place about equally often, and none goes missing", () => {
+  for (const [id, card] of Object.entries(c.events)) {
+    const n = card.choices.length, games = 600, seen = card.choices.map(() => Array(n).fill(0) as number[]);
+    for (let seed = 1; seed <= games; seed++) {
+      const list = choicesNow({ ...newGame(seed * 7919, "gaming", c), event: id }, c);
+      assert.deepEqual(new Set(list), new Set(card.choices));
+      list.forEach((x, at) => seen[card.choices.indexOf(x)]![at]++);
+    }
+    for (const row of seen) for (const k of row) assert.ok(Math.abs(k / games - 1 / n) < 0.1, `${id}: ${seen.join(" | ")}`);
+  }
+});
+
+test("event cards: the order stays put after a reload, and looking at it changes nothing", () => {
+  const s: GameState = { ...newGame(11, "gaming", c), event: "loans" }, before = structuredClone(s), order = choicesNow(s, c);
+  assert.deepEqual(choicesNow(s, c), order);
+  assert.deepEqual(s, before);
+  assert.deepEqual(choicesNow(loadSave(JSON.parse(JSON.stringify(s)), c)!, c), order);
+  assert.deepEqual(choicesNow({ ...s, event: null }, c), []);
+});
+
+test("event cards: where a button sits never hints at how a risky choice turns out", () => {
+  // The fridge can break later by chance. Its luck must be the same whether the choice is on top or not.
+  const luck = { top: [0, 0], other: [0, 0] };
+  const risky = Object.entries(c.events).flatMap(([id, e]) => e.choices.filter((x) => x.effect?.later && x.effect.later.chance < 1).map((x) => ({ id, x })))[0]!;
+  for (let seed = 1; seed <= 3000; seed++) {
+    let s: GameState = { ...newGame(seed * 7919, "gaming", c), event: risky.id, cash: 5000, shiftsLeft: 0 };
+    const place = choicesNow(s, c)[0] === risky.x ? luck.top : luck.other;
+    s = run(s, { type: "answerEvent", choice: risky.x.id });
+    for (let m = 0; m < risky.x.effect!.later!.inMonths; m++) s = run(s, { type: "endMonth" });
+    place[0]++; if (s.report!.news.includes(risky.x.effect!.later!.text)) place[1]++;
+  }
+  const rate = ([n, hit]: number[]) => hit! / n!;
+  assert.ok(luck.top[1]! > 0 && luck.other[1]! > 0, JSON.stringify(luck));
+  assert.ok(Math.abs(rate(luck.top) - rate(luck.other)) < 0.08, JSON.stringify(luck));
 });
 
 test("same save and same commands give the same result", () => {

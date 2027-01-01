@@ -321,15 +321,15 @@ The article's own example is a daily notification and a streak. We use neither.
 
 ### Make sure the learning is real
 
-A child must not be able to look like they learned without thinking. Today they can:
+A child must not be able to look like they learned without thinking. Before the answers were mixed up, they could:
 
-- On all 15 cards that have a right answer, it is the top button.
-- In 400 simulated years of play, someone who never reads and always taps the top button gets every card right. "Judging a deal" is marked Learned for 86% of them.
+- On all 15 cards that have a right answer, it was the top button.
+- In 400 simulated years of play, someone who never reads and always taps the top button got every card right. "Judging a deal" was marked Learned for 86% of them.
 - Nothing brings an idea back on purpose once it is learned.
 
 What to do:
 
-1. **Mix up the answer buttons.** The order comes from the seed in the save, so it stays the same after a reload. Do this before any child tests the game, or the test will mislead us.
+1. **Mix up the answer buttons. Built.** The order comes from the seed in the save, so it stays the same after a reload. Measured the same way, always tapping the top button now gets about half the cards right, and "Judging a deal" is marked Learned for 19%.
 2. **Bring ideas back with new numbers.** A month or two later, the same idea returns in a new story, so the player has to work it out again.
 3. **Then check "Learned" again.** Someone who taps without reading should almost never reach it.
 
@@ -538,7 +538,7 @@ Watch what children do in the month after they reach their first goal. If they g
 ## Suggested order
 
 1. **The first month you can see and touch.** "Coming up", the other half of this step, is built. Teaching money is what the game is for, and confused children leave early.
-2. **Mix up the answer buttons.** Small, and it has to come before any child tests the game.
+2. **Mix up the answer buttons. Built.**
 3. **"Stop for today", and the question for home.** They give a reason to come back from any point in the month.
 4. **Connect the two finished mini games. Built,** at the bank and the market (section 10).
 5. **A whole house, then furniture you can use,** starting with the beanbag, sofa, gaming desk and fish tank (section 10). Furniture is what children save for, so it should be worth reaching.

@@ -1,4 +1,4 @@
-import type { Charge, Coming, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, JobId, LogLine, Market, MoneyKind, BillLine, Opening, Placed, Pot, Result, SkillId } from "./types.ts";
+import type { Charge, Choice, Coming, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, JobId, LogLine, Market, MoneyKind, BillLine, Opening, Placed, Pot, Result, SkillId } from "./types.ts";
 export type * from "./types.ts";
 
 export const RULES = {
@@ -43,7 +43,7 @@ const PAY: Record<JobId, string> = { delivery: "Pay, delivery", sort: "Pay, sort
 const tens = (n: number) => Math.ceil(n / 10) * 10;
 
 /** Seeded random numbers. The seed lives in the save, so any month can be replayed exactly. */
-function roll(s: GameState): number {
+function roll(s: { rng: number }): number {
   s.rng = (s.rng + 0x6d2b79f5) | 0;
   let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -626,6 +626,17 @@ export function apply(before: GameState, cmd: Command, c: Content): Result {
     s.earned = s.spent = 0; s.goalJarStart = s.jars.goal;
     events.push({ type: "monthEnded", month: ended });
   }
+}
+
+/**
+ * The waiting card's choices, in the order to show them, so the right answer is not always on top.
+ * Nothing but an answer can happen while a card waits, so the seed and this order stay put until then, even after a reload.
+ * It has random numbers of its own. With the game's next ones, where a button sits would hint at how a risky choice ends.
+ */
+export function choicesNow(s: GameState, c: Content): Choice[] {
+  const list = [...(s.event ? c.events[s.event]?.choices ?? [] : [])], own = { rng: s.rng ^ 0x2c1b3c6d };
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(roll(own) * (i + 1)); [list[i], list[j]] = [list[j]!, list[i]!]; }
+  return list;
 }
 
 function pickEvent(s: GameState, c: Content): string | null {
