@@ -48,4 +48,5 @@ Import the repository and deploy. Vercel detects Next.js, and no build settings 
 - The games you play at work are in `packages/game/js/games.js`. Each one ends with a score from 0 to 100, and `RULES.jobs` in `packages/sim` decides what that score pays.
 - The mini games in `arcade` pay nothing and use no shift. `packages/game/js/arcade.js` opens them, and the save keeps the best score and stars.
 - After changing a price or event, run `npm test` and `npm run balance`. After changing a crop, run `npm run garden`.
+- Testing with children: `docs/PLAYTEST.md`. The questions are in the notebook, and the answers stay on the device.
 - Decisions and next steps: `docs/PLAN.md`. Mini game brief: `docs/MINI-GAMES.md`. Technical design and build order: `ARCHITECTURE.md`. API: `docs/api-contract.md`. Database: `docs/database-workflow.md`.

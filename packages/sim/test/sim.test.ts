@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { apply, bankMonth, billLines, billsDue, cardLimit, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
-import { aMonth, checkContent, coming, content as c, firstPay } from "../../content/src/index.ts";
+import { aMonth, checkContent, coming, content as c, firstPay, survey } from "../../content/src/index.ts";
+import { answersAsText, questionsFor } from "../../game/js/survey.js";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
 const work = (s: GameState, pick = 0) => { while (s.shiftsLeft) { s = run(s, { type: "finishShift" }); if (s.event) s = run(s, { type: "answerEvent", choice: c.events[s.event]!.choices[pick]!.id }); } return s; };
@@ -16,6 +17,34 @@ test("speech bubbles hold one short idea: 15 words at most, for every goal", () 
     const said = [pay.start, ...jars.flatMap((s) => [pay.about.bills(s), pay.about.goal(s), pay.about.safety()]), month.work, month.bills("$1,240"), month.left("$390"), month.end];
     for (const line of said) assert.ok(line.split(" ").length <= 15, line);
   }
+});
+
+test("playtest questions: short, can be answered honestly, and the right answer moves around", () => {
+  const all = survey.questions, ids = all.map((q) => q.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(all.filter((q) => !q.choices).length >= 2, "some questions are typed");
+  for (const q of all) {
+    assert.ok(q.ask.split(" ").length <= 25, q.ask);
+    if (!q.choices) { assert.equal(q.right, undefined); continue; }
+    assert.ok(q.choices.length >= 3 && new Set(q.choices.map((x) => x.id)).size === q.choices.length, q.id);
+    if (q.right) { assert.ok(q.choices.some((x) => x.id === q.right), q.id); assert.equal(q.choices.at(-1)!.id, "unsure", "a guess is never forced"); }
+  }
+  // Always tapping the same place must not look like learning.
+  const spots = all.filter((q) => q.right).map((q) => q.choices!.findIndex((x) => x.id === q.right));
+  assert.equal(new Set(spots).size, spots.length);
+});
+
+test("playtest questions: nobody is asked about something that has not opened yet", () => {
+  const asked = (month: number) => questionsFor(month).map((q) => q.id);
+  assert.ok(!asked(RULES.opens.loan - 1).includes("borrow") && asked(RULES.opens.loan).includes("borrow"));
+  assert.ok(!asked(RULES.opens.taxes - 1).includes("tax") && asked(RULES.opens.taxes).includes("tax"));
+});
+
+test("playtest questions: the copied answers say what was picked, typed and left out", () => {
+  const text = answersAsText([{ month: 1, answers: { again: "month", first: "bills", safety: " For  when\nthings break " } }, { month: 2, answers: { first: "room" } }]);
+  const [one, two] = text.split("Player 2");
+  for (const part of ["Player 1, in month 1", "Play another month", "Put money in the bills jar (right)", "\"For when things break\"", "No answer"]) assert.ok(one!.includes(part), part);
+  assert.ok(two!.includes("Buy something for my room (not right)"));
 });
 
 test("same save and same commands give the same result", () => {
