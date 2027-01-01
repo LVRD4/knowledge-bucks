@@ -7,6 +7,8 @@ const FL=10,buf=new Float32Array(130000*FL);let bn=0;
 let M=[1,0,0,0,0,1,0,0,0,0,1,0];
 export const at=(x,y,z,ry,rx,fn)=>{const o=M,c=cos(ry),s=sin(ry),a=cos(rx),b=sin(rx),L=[c,s*b,s*a,x,0,a,-b,y,-s,c*b,c*a,z];M=[];
   for(let r=0;r<3;r++)for(let k=0;k<4;k++)M.push(o[r*4]*L[k]+o[r*4+1]*L[4+k]+o[r*4+2]*L[8+k]+(k===3?o[r*4+3]:0));fn();M=o};
+/** Draws `fn` stretched or squashed around the current spot. */
+export const grow=(x,y,z,fn)=>{const o=M;M=o.map((v,i)=>v*[x,y,z,1][i%4]);fn();M=o};
 export const P=(x,y,z)=>[M[0]*x+M[1]*y+M[2]*z+M[3],M[4]*x+M[5]*y+M[6]*z+M[7],M[8]*x+M[9]*y+M[10]*z+M[11]];
 const cc={};
 export const rgb=h=>cc[h]||(cc[h]=[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2));
@@ -18,8 +20,13 @@ export const quad=(a,b,c,d,col,o)=>{tri(a,b,c,col,o);tri(a,c,d,col,o)};
 export const box=(x,y,z,w,h,d,hex)=>{const c=rgb(hex),o=P(x,y+h/2,z),q=[];for(const j of[0,1])for(const[i,k]of[[-1,-1],[1,-1],[1,1],[-1,1]])q.push(P(x+i*w/2,y+j*h,z+k*d/2));
   quad(q[4],q[5],q[6],q[7],c,o);for(let i=0;i<4;i++)quad(q[i],q[(i+1)%4],q[4+(i+1)%4],q[4+i],c,o)};
 export const cyl=(x,y,z,r0,r1,h,hex,n=10)=>{const c=rgb(hex),o=P(x,y+h/2,z),T=P(x,y+h,z);for(let i=0;i<n;i++){const a=i/n*2*PI,b=(i+1)/n*2*PI,A=P(x+cos(a)*r0,y,z+sin(a)*r0),B=P(x+cos(b)*r0,y,z+sin(b)*r0),C=P(x+cos(b)*r1,y+h,z+sin(b)*r1),D=P(x+cos(a)*r1,y+h,z+sin(a)*r1);quad(A,B,C,D,c,o);if(r1>.01)tri(T,C,D,c,o)}};
-export const ball=(x,y,z,a,b,d,hex,lo=-1,m=9,k=6)=>{const c=rgb(hex),pt=(i,j)=>{const t=lo*PI/2+(1-lo)*PI/2*j/k,f=i/m*2*PI,u=[cos(t)*cos(f),sin(t),cos(t)*sin(f)],p=P(x+u[0]*a,y+u[1]*b,z+u[2]*d),q=P(x,y,z);const n=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],l=hypot(...n)||1;return[p,n.map(w=>w/l)]};
-  for(let i=0;i<m;i++)for(let j=0;j<k;j++){const A=pt(i,j),B=pt(i+1,j),C=pt(i+1,j+1),D=pt(i,j+1);for(const v of[A,B,C,A,C,D])put(v[0],v[1],c)}};
+// The corners of a ball of size 1, worked out once for each kind. Plants and people are mostly balls, so this is what keeps a full garden smooth.
+const balls={},unit=(lo,m,k)=>balls[lo+'|'+m+'|'+k]??=Array.from({length:(m+1)*(k+1)},(_,q)=>{const t=lo*PI/2+(1-lo)*PI/2*(q%(k+1))/k,f=Math.floor(q/(k+1))/m*2*PI;return[cos(t)*cos(f),sin(t),cos(t)*sin(f)]});
+const spots=new Float32Array(6*400);
+export const ball=(x,y,z,a,b,d,hex,lo=-1,m=9,k=6)=>{const c=rgb(hex),o=P(x,y,z),u=unit(lo,m,k);
+  for(let i=0;i<u.length;i++){const p=u[i][0]*a,q=u[i][1]*b,r=u[i][2]*d,e=M[0]*p+M[1]*q+M[2]*r,f=M[4]*p+M[5]*q+M[6]*r,g=M[8]*p+M[9]*q+M[10]*r,l=sqrt(e*e+f*f+g*g)||1,s=i*6;spots[s]=o[0]+e;spots[s+1]=o[1]+f;spots[s+2]=o[2]+g;spots[s+3]=e/l;spots[s+4]=f/l;spots[s+5]=g/l}
+  const v=n=>{for(let s=n*6,e=s+6;s<e;s++)buf[bn++]=spots[s];buf[bn++]=c[0];buf[bn++]=c[1];buf[bn++]=c[2];buf[bn++]=lit};
+  for(let i=0;i<m;i++)for(let j=0;j<k;j++){const A=i*(k+1)+j,B=A+k+1;v(A);v(B);v(B+1);v(A);v(B+1);v(A+1)}};
 export const gable=(x,y,z,w,h,d,hex)=>{const c=rgb(hex),o=P(x,y+h*.3,z),a=P(x-w/2,y,z-d/2),b=P(x+w/2,y,z-d/2),e=P(x+w/2,y,z+d/2),f=P(x-w/2,y,z+d/2),g=P(x-w/2,y+h,z),i=P(x+w/2,y+h,z);quad(a,b,i,g,c,o);quad(f,e,i,g,c,o);tri(a,f,g,c,o);tri(b,e,i,c,o)};
 export const slab=(k,y0,y1,hex)=>{const c=rgb(hex),o=P(0,(y0+y1)/2,6.5),n=72,r=[];for(let i=0;i<n;i++){const t=i/n*2*PI,C=cos(t),Q=sin(t);r.push([Math.sign(C)*sqrt(abs(C))*(25+k),6.5+Math.sign(Q)*sqrt(abs(Q))*(23.5+k)])}
   for(let i=0;i<n;i++){const a=r[i],b=r[(i+1)%n];tri(P(0,y1,6.5),P(a[0],y1,a[1]),P(b[0],y1,b[1]),c,o);quad(P(a[0],y0,a[1]),P(b[0],y0,b[1]),P(b[0],y1,b[1]),P(a[0],y1,a[1]),c,o)}};

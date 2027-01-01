@@ -14,7 +14,7 @@ test("the game can be installed and opens with no internet", async ({ page, cont
 
   await page.locator("#sheet").getByRole("button", { name: "This is me" }).tap();
   await page.locator("#sheet .pick button").first().tap();
-  await page.locator("#sheet").getByRole("button", { name: "Go to work" }).tap();
+  await page.locator("#sheet").getByRole("button", { name: "Skip" }).tap();
 
   // Kept once the whole game has loaded, a moment after it starts.
   await expect.poll(() => page.evaluate(async () => !!(await caches.match("/play"))), { timeout: 30_000 }).toBe(true);

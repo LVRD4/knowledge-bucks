@@ -45,7 +45,8 @@ flowchart LR
 | `app/(game)/play` | A page that loads the game in the browser only |
 | `app/(parents)` | Sign-in, consent, progress, family goals, export and delete |
 | `app/api` | Game API |
-| `packages/game` | Island, screens, mini games. No Next.js or React imports. |
+| `packages/game` | Island, screens, games at work. No Next.js or React imports. |
+| `arcade` | Mini games out in town. They end with a score and stars, and never touch money. |
 | `packages/sim`, `packages/content` | Unchanged |
 | `lib/db/schema.ts`, `drizzle/migrations` | Tables and access rules |
 | `tests/browser` | The month 1 playthrough |

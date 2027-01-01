@@ -49,6 +49,9 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
     await tap("This is me");
     await expect(title).toHaveText("What do you want to build?");
     await tap(/^Gaming corner/);
+    for (let shift = 1; shift <= 4; shift++) await tap("Work a shift");
+    await tap("Pay the bills");
+    await tap("Next");
     await tap("Go to work");
     await expect(sheet).toBeHidden();
     await page.getByRole("button", { name: "God view" }).tap();
@@ -74,8 +77,9 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
       expect((await game(page)).shiftsLeft).toBe(4 - shift);
 
       if (shift === 1) {
-        await expect(title).toHaveText("Your first pay");
-        await tap("Open my jars");
+        await expect(title).toHaveText("You got paid!");
+        await sheet.locator("[data-jar=bills]").tap();
+        expect((await game(page)).jars.bills).toBe(100);
         await tap("Done");
       }
       if ((await game(page)).event) {
@@ -113,6 +117,9 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
     await tap("Next");
     await expect(title).toHaveText("Month 1 is done");
     await expect(sheet).toContainText("Every bill was paid from money you had ready.");
+    const soon = sheet.locator(".soon");
+    await expect(soon).toContainText("Coming up");
+    await expect(soon.locator("li")).toHaveText(["Your goal jar needs $90 more for the beanbag.", /^Month 3: The bank starts making loans/]);
     await tap("Start month 2");
     const after = await game(page);
     expect([after.month, after.shiftsLeft, after.owed]).toEqual([2, 4, 0]);

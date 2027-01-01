@@ -1,5 +1,5 @@
 // The island: where things are, what blocks the way, and how everything looks.
-import {at,P,rgb,tri,box,cyl,ball,gable,slab,glow} from './render.js';
+import {at,P,rgb,tri,box,cyl,ball,gable,slab,glow,grow} from './render.js';
 import {size} from '../../sim/src/index.ts';
 import {content} from '../../content/src/index.ts';
 const {sin,abs,PI}=Math;
@@ -60,7 +60,12 @@ const fruit={
   tomato:g=>{cyl(0,0,0,.03,.02,.8*g,'#5a9a45',5);ball(0,.5*g,0,.22*g,.32*g,.22*g,'#4fae58',-1,7,4);if(g>.8)for(const[x,y,z]of[[.18,.35,.12],[-.16,.55,.14],[.05,.7,.2]])ball(x,y,z,.09,.09,.09,'#ff4f3d',-1,7,4)},
   berry:g=>{ball(0,.08,0,.28*g,.17*g,.28*g,'#3f9e68',-.3,8,4);if(g>.8)for(const[x,z]of[[.18,.16],[-.17,.18],[0,.27]])ball(x,.12,z,.08,.1,.08,'#ff3b5c',-1,7,4)},
   pumpkin:g=>{ball(0,.06,0,.34*g,.1,.34*g,'#4fae58',-.3,8,4);if(g>.8){ball(0,.24,0,.33,.25,.33,'#ff8a2b',-1,10,5);cyl(0,.46,0,.05,.03,.13,'#5a7a35',5)}}};
-export const drawBed=(i,bed,months)=>{const[x,z]=BEDS[i];box(x,-.05,z,1.9,.2,2.2,'#a4683d');box(x,.02,z,1.7,.16,2,'#6b4327');if(!bed)return;const g=bed.left?.35+.4*(1-bed.left/months):1,big=bed.crop==='pumpkin';for(const dx of big?[-.4,.4]:[-.5,0,.5])for(const dz of big?[-.5,.5]:[-.65,0,.65]){if(bed.hurt&&(dx>0||(!big&&dx===0&&dz>0)))continue;at(x+dx,.18,z+dz,dx*3,0,()=>fruit[bed.crop](g))}};
+/** Where each plant in a bed stands. */
+export const plantSpots=(i,bed)=>{const[x,z]=BEDS[i],big=bed.crop==='pumpkin',out=[];for(const dx of big?[-.4,.4]:[-.5,0,.5])for(const dz of big?[-.5,.5]:[-.65,0,.65])if(!(bed.hurt&&(dx>0||(!big&&dx===0&&dz>0))))out.push([x+dx,.18,z+dz,dx*3]);return out};
+export const drawCrop=id=>fruit[id](1);
+/** `pop` is how far the plants have come up, 0 to 1. `sway` is the time in seconds, or 0 to keep them still. */
+export const drawBed=(i,bed,months,{pop=1,sway=0,y=0,squash=1}={})=>{const[x,z]=BEDS[i];at(0,y,0,0,0,()=>grow(1,squash,1,()=>{box(x,-.05,z,1.9,.2,2.2,'#a4683d');box(x,.02,z,1.7,.16,2,'#6b4327')}));if(!bed||pop<=0)return;
+  const g=bed.left?.35+.4*(1-bed.left/months):1,size=bed.left?.05:.13;plantSpots(i,bed).forEach(([px,py,pz,turn],k)=>at(px,py,pz,turn,sway?sin(sway*(bed.left?1.8:4)+k*1.3)*size:0,()=>grow(pop,pop,pop,()=>fruit[bed.crop](g))))};
 /** Crates of whatever is in stock, on the market stand. */
 export const drawStock=ids=>ids.forEach((id,i)=>at(7.7-1.2+i*.8,1,-5.2,0,0,()=>{box(0,0,0,.7,.22,.8,'#d59a5b');const c={lettuce:'#8edb5e',tomato:'#ff4f3d',berry:'#ff3b5c',pumpkin:'#ff8a2b'}[id];for(const x of[-.18,.18])for(const z of[-.2,.2])ball(x,.26,z,.18,.16,.18,c,-1,7,4)}));
 /** The town plot. Taxes pay for what gets built here. */
@@ -83,12 +88,21 @@ export const drawCart=(x,z,a,roll,loaded)=>at(x,.05,z,a,0,()=>{box(0,.32,0,.95,.
   for(const s of[-1,1])for(const w of[-.42,.42])at(s*.52,.24,w,0,roll,()=>{ball(0,0,0,.09,.24,.24,'#2d3648',-1,9,5);box(s*.06,-.05,0,.06,.1,.3,'#c3d0d8')});
   at(0,.42,.6,0,.5,()=>{box(0,0,0,.07,.9,.07,'#46536c');box(0,.88,0,.5,.07,.07,'#46536c')});glow(.9);box(0,.36,.64,.5,.08,.04,'#ffd24d');glow(0);
   if(loaded){box(0,.46,-.08,.7,.6,.7,'#e0ab6e');box(0,.46,-.08,.16,.61,.72,'#fff2d8')}});
-export const person=(x,z,a,ph,mv,c,parcel)=>at(x,.05+(mv?abs(sin(ph))*.07:0),z,a,0,()=>{const w=mv?sin(ph)*.7:0;
-  for(const s of[-1,1]){at(s*.15,.55,0,0,s*w,()=>{cyl(0,-.5,0,.1,.12,.5,c.leg,7);box(0,-.55,.06,.2,.13,.36,c.shoe)});at(s*.36,1.08,0,0,parcel?-1.35:-s*w*.8,()=>{cyl(0,-.45,0,.075,.09,.45,c.top,7);ball(0,-.5,0,.1,.1,.1,c.skin,-1,7,5)})}
-  cyl(0,.5,0,.29,.24,.66,c.top,10);ball(0,1.16,0,.24,.1,.2,c.top);ball(0,1.5,0,.33,.34,.32,c.skin);
-  ball(0,1.56,-.04,.36,.36,.35,c.hair,.12);if(c.puff)for(const s of[-1,1])ball(s*.3,1.8,-.06,.19,.19,.19,c.hair,-1,7,5);
-  for(const s of[-1,1]){ball(s*.12,1.5,.29,.05,.07,.04,'#1c2430',-1,7,5)}ball(0,1.38,.31,.07,.025,.03,'#b4493f',-1,7,4);
-  if(parcel){box(0,.95,.55,.6,.5,.5,'#e0ab6e');box(0,.95,.55,.13,.51,.52,'#fff2d8')}else if(c.bag)box(0,.62,-.3,.4,.5,.2,c.bag)});
+export const parcelBox=()=>{box(0,0,0,.6,.5,.5,'#e0ab6e');box(0,0,0,.13,.51,.52,'#fff2d8')};
+/** A person. `p` is how the body is held: see `pose` in life.js. Angles lean forward when positive, and arms rise when negative. */
+export const person=(x,z,a,ph,mv,c,parcel,p={})=>{const{hop=0,lean=0,kneel=0,nod=0,turn=0,talk=0,breath=0,blink=false}=p,w=mv?sin(ph)*.7:0;at(x,.05+(mv?abs(sin(ph))*.07:0)+hop-kneel*.24,z,a,0,()=>{
+  for(const s of[-1,1])at(s*.15,.55,0,0,s*w*(1-kneel)+kneel*(s>0?-1.1:.9),()=>grow(1,1-kneel*.35,1,()=>{cyl(0,-.5,0,.1,.12,.5,c.leg,7);box(0,-.55,.06,.2,.13,.36,c.shoe)}));
+  at(0,.55+breath,0,0,lean+(mv?.07:0),()=>{
+    for(const s of[-1,1]){const arm=s<0?p.left:p.right;at(s*.36,.53,0,s<0?p.leftTurn||0:p.rightTurn||0,parcel?-1.35:arm||-s*w*.8,()=>{cyl(0,-.45,0,.075,.09,.45,c.top,7);ball(0,-.5,0,.1,.1,.1,c.skin,-1,7,5)})}
+    cyl(0,-.05,0,.29,.24,.66,c.top,10);ball(0,.61,0,.24,.1,.2,c.top);
+    at(0,.65,0,turn,nod,()=>{ball(0,.3,0,.33,.34,.32,c.skin);ball(0,.36,-.04,.36,.36,.35,c.hair,.12);if(c.puff)for(const s of[-1,1])ball(s*.3,.6,-.06,.19,.19,.19,c.hair,-1,7,5);
+      for(const s of[-1,1])ball(s*.12,.3,.29,.05,blink?.012:.07,.04,'#1c2430',-1,7,5);ball(0,.18-talk*.02,.31,.07-talk*.015,.025+talk*.05,.03,talk>.3?'#7d2430':'#b4493f',-1,7,4)});
+    if(parcel)at(0,.4+(mv?abs(sin(ph))*.04:0),.55,0,0,parcelBox);else if(c.bag)box(0,.07,-.3,.4,.5,.2,c.bag)})})};
+/** A house door that opens. `open` goes from 0 to 1. */
+export const drawDoor=(i,open)=>{const h=HOUSES[i];box(h.x,.02,9.6,1.12,1.94,.05,'#33242a');at(h.x-.6,0,9.65,-open*1.9,0,()=>{box(.6,0,0,1.2,2,.07,h.f);ball(1,1,.07,.08,.08,.08,'#ffe9a8')})};
+export const drawFish=hex=>{ball(0,0,0,.34,.16,.1,hex,-1,8,5);for(const s of[-1,1])ball(-.4,s*.09,0,.12,.09,.04,hex,-1,6,4);ball(.22,.05,.08,.035,.035,.03,'#17324a',-1,5,4)};
+export const drawBoot=()=>{box(0,-.1,0,.22,.4,.22,'#5a4632');box(.12,-.2,0,.46,.17,.24,'#5a4632');box(.12,-.24,0,.5,.06,.26,'#2d2320')};
+export const drawRod=()=>at(0,0,0,0,.75,()=>{cyl(0,0,0,.03,.012,2.1,'#8a5a3c',5);cyl(0,.1,0,.05,.05,.25,'#2d3648',6)});
 
 Object.assign(furn,{
   keys:()=>{for(const x of[-.75,.75])box(x,0,0,.1,.75,.5,'#2d3648');box(0,.75,0,1.8,.14,.6,'#3b4a66');box(0,.89,.1,1.66,.04,.34,'#ffffff');for(let i=0;i<11;i++)if(i%7!==2&&i%7!==6)box(-.72+i*.145,.92,.02,.07,.04,.18,'#1c2430');glow(.8);box(.6,.89,-.18,.3,.05,.08,'#58e0d0');glow(0)},

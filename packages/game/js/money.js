@@ -14,8 +14,8 @@ export const LANDS=TIME.in*.9;
 // Money that has moved in the game but has not reached the bar on screen yet.
 const waiting={cash:0,bills:0,goal:0,safety:0},queue=[];
 // `counting` is how many changes are still on their way. The bar is settled only when it reaches 0.
-let calm=false,paint=()=>{},from=()=>null,label=null,turn=0,busy=0,timer=0,counting=0;
-export const setupMoney=o=>{calm=o.calm;paint=o.paint;from=o.from};
+let calm=false,paint=()=>{},from=()=>null,above=()=>null,label=null,turn=0,busy=0,timer=0,counting=0;
+export const setupMoney=o=>{calm=o.calm;paint=o.paint;from=o.from;above=o.above};
 /** What the bar should read for a pot right now. */
 export const shown=(pot,real)=>round(real-waiting[pot]);
 /** Keeps the bar at its old numbers until each change is landed. */
@@ -47,7 +47,7 @@ const send=(a,b,n,ms,spread)=>{if(!calm)for(let i=0;i<n;i++){const el=add('bit')
 const drop=(a,n)=>{if(!calm)for(let i=0;i<n;i++){const el=add('bit'),x=(i%2?1:-1)*(5+i%4*7);
   el.animate([{offset:0,transform:place(a,.6),opacity:0},{offset:.15,transform:place([a[0]+x*.4,a[1]-7]),opacity:1,easing:'ease-in'},{offset:1,transform:place([a[0]+x,a[1]+80],.8),opacity:0}],{duration:850,delay:i*60,fill:'both'}).onfinish=()=>el.remove()}};
 
-const playOne=e=>{const low=$('top').getBoundingClientRect().bottom,open=!$('veil').hidden,mid=innerWidth/2,me=from()||[mid,innerHeight*.55];
+const playOne=e=>{const low=$('top').getBoundingClientRect().bottom,open=!$('veil').hidden&&!$('veil').classList.contains('away'),mid=innerWidth/2,me=from()||[mid,innerHeight*.55];
   // With a sheet open, the label sits in the gap under it, so it never covers what you are reading.
   const under=[mid,min(innerHeight-24,($('sheet').getBoundingClientRect().bottom+innerHeight)/2)],rest=open?under:[mid,low+110];
   if(open)label?.remove();
@@ -55,7 +55,7 @@ const playOne=e=>{const low=$('top').getBoundingClientRect().bottom,open=!$('vei
   const pots=Object.entries(e.moves).sort((a,b)=>abs(b[1])-abs(a[1]));
   if(e.type==='moved'){const a=pots.find(([,n])=>n<0),b=pots.find(([,n])=>n>0);label=chip(`${usd(b[1])} ${e.why}`,'move',rest);play('slide');send(middle(a[0]),middle(b[0]),count(b[1]),TIME.move*.7,16);land(e,TIME.move*.7);return}
   const text=`${signed(e.amount)} ${e.why}`;
-  if(e.amount>0){const head=[me[0],max(low+110,me[1]-70)];label=chip(text,'in',open?rest:head,open?null:middle(pots[0][0]));for(const[p,n]of pots)send(open?under:me,middle(p),count(n),LANDS,open?30:52);land(e,LANDS,'coin');return}
+  if(e.amount>0){const head=[me[0],max(low+(calm?110:30),(above()?.[1]??me[1]-70)-20)];label=chip(text,'in',open?rest:head,open?null:middle(pots[0][0]));for(const[p,n]of pots)send(open?under:me,middle(p),count(n),LANDS,open?30:52);land(e,LANDS,'coin');return}
   label=chip(text,'out',rest);play('spend');for(const[p,n]of pots)drop(middle(p),count(n));land(e)};
 
 /** Paper confetti over the whole screen, for reaching a goal. */
@@ -66,11 +66,13 @@ export const celebrate=()=>{if(calm)return;const colors=['#ffd24d','#e23d3a','#3
 const next=()=>{const e=queue.shift();if(!e){if(counting){timer=setTimeout(next,300);return}busy=0;for(const p of POTS)waiting[p]=0;$('top').classList.remove('lift');paint();return}
   playOne(e);// Many changes in a row go faster, so the bar does not fall far behind.
   timer=setTimeout(next,queue.length>2?TIME.busy:queue.length?TIME.between:TIME.end)};
-/** Plays what a command did to the player's money, one change after another. */
-export const showMoney=events=>{const list=events.filter(e=>e.type==='money'||e.type==='moved'||e.type==='borrowed');if(!list.length)return;
+/** Takes the label away early, when something is about to open on top of it. */
+export const dropLabel=()=>{label?.remove();label=null};
+/** Plays what a command did to the player's money, one change after another. `wait` is in milliseconds. */
+export const showMoney=(events,wait=0)=>{const list=events.filter(e=>e.type==='money'||e.type==='moved'||e.type==='borrowed');if(!list.length)return;
   for(const e of list){hold(e);queue.push(e)}
   $('top').classList.add('lift');// The sheet on screen is often redrawn right after this, so look at it once that is done.
-  if(!busy){busy=1;timer=setTimeout(next)}};
+  if(!busy){busy=1;timer=setTimeout(next,calm?0:wait)}};
 
 /** The end of the month, one change at a time: `rows` light up in order while the bar counts. Returns a way to finish at once. */
 export const playRows=(rows,events,{tick,done})=>{const mine=turn,gap=min(TIME.row,TIME.allRows/rows.length);let i=0,over=false,t=0;$('top').classList.add('lift');

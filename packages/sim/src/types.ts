@@ -86,6 +86,18 @@ export interface Report {
   safetyUsed: number; goalUsed: number; interest: number; fee: number; bondPay: number; taxPaid: number; worth: number; trust: number; cardInterest: number; news: string[]; total: number;
 }
 
+/** Something certain about the months ahead. `month` is when it happens. Bonds, loans and tax happen as that month ends. */
+export type Coming =
+  | { kind: "goal"; item: string; left: number }
+  | { kind: "nextGoal" }
+  | { kind: "opens"; what: Opening[]; month: number }
+  | { kind: "crop"; crop: string; month: number }
+  | { kind: "bond"; back: number; month: number }
+  | { kind: "loan"; month: number }
+  | { kind: "taxTime"; month: number };
+/** Parts of money life that open in a set month. */
+export type Opening = "bank" | "stand" | "loan" | "card" | "taxes" | "insurance" | "invest" | "companies";
+
 export interface GameState {
   v: 7;
   rng: number;

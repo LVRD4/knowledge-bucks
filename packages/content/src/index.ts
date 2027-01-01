@@ -1,4 +1,4 @@
-import type { Content, SkillId } from "../../sim/src/types.ts";
+import type { Content, JarId, Opening, SkillId } from "../../sim/src/types.ts";
 
 /** Everything a writer can change without touching the rules. Money is whole dollars, and prices here stay in tens. */
 export const content: Content = {
@@ -277,10 +277,78 @@ export const skills: Record<SkillId, { name: string; about: string; ask: string 
   value: { name: "Judging a deal", about: "Compares real costs and spots pressure or tricks.", ask: "Next time we shop, can you find a big pack that costs more per item?" },
 };
 
+interface PayNow { jars: Record<JarId, number>; due: number; cost: number }
+const dollars = (n: number) => "$" + n.toLocaleString("en-US");
+/** "How a month works". Mrs. Park walks you through a pretend month, in 15 words or fewer at a time. */
+export const aMonth = (goal: string) => ({
+  who: people.park.name,
+  title: "How a month works",
+  sofar: "Pretend money",
+  work: "Let's try a pretend month. Tap each parcel to work a shift.",
+  workButton: "Work a shift",
+  shift: (n: number) => `Work shift ${n}`,
+  worked: (pay: string) => `Shift done, ${pay}`,
+  bills: (earned: string) => `You earned ${earned}. The bills come first, so pay them now.`,
+  billsButton: "Pay the bills",
+  left: (left: string) => `${left} is left. Save it for your ${goal}, or for surprises.`,
+  yours: "Yours to plan",
+  nextButton: "Next",
+  end: "A real month ends only when you say so. Take all the time you like.",
+  endButton: "Go to work",
+  skip: "Skip",
+});
+
+/** The first pay. Mrs. Park says one thing at a time, in 15 words or fewer. `goal` is a name such as "gaming corner". */
+export const firstPay = (goal: string) => ({
+  who: people.park.name,
+  title: "You got paid!",
+  start: "Drag the money into your jars, or tap a jar to drop one in.",
+  pile: "Spending money",
+  back: "Take it back",
+  done: "Done",
+  jars: { bills: "Bills", goal: "Goal", safety: "Safety" },
+  of: (amount: string) => `of ${amount}`,
+  any: "Any amount",
+  about: {
+    bills: (s: PayNow) => s.jars.bills < s.due ? `This pays for rent, food and power. ${dollars(s.due)} is due when the month ends.` : "Every bill is covered. The rest is yours to plan.",
+    goal: (s: PayNow) => s.jars.goal < s.cost ? `This saves up for your ${goal}. ${dollars(s.cost - s.jars.goal)} to go.`
+      : s.jars.bills < s.due ? `That is enough for your ${goal}, but the bills still need ${dollars(s.due - s.jars.bills)}.` : `That is enough for your ${goal}!`,
+    safety: () => "Things break when you least expect it. This jar is for days like that.",
+  },
+  after: "You can move money any time. Tap the money bar at the top.",
+});
+
+/** "Coming up" in the month report. Say what is true and leave it there: no countdowns, and nothing that is lost by waiting. */
+export const coming = {
+  title: "Coming up",
+  goal: (item: string, left: string) => `Your goal jar needs ${left} more for the ${item}.`,
+  canBuy: (item: string) => `Your goal jar has enough for the ${item}. Visit the store when you like.`,
+  nextGoal: "You can pick your next goal in the notebook.",
+  crop: (crop: string, month: number) => `Month ${month}: Your ${crop} will be ready to pick.`,
+  bond: (back: string, month: number) => `End of month ${month}: The town pays back ${back} from your bonds.`,
+  loan: (month: number) => `End of month ${month}: You make the last payment on your cart loan.`,
+  taxTime: (month: number) => `End of month ${month}: It is tax time. You find out if you get money back or still owe some.`,
+  /** The bank and the market open before the first report, so they need no words here. */
+  opens: {
+    loan: "The bank starts making loans, and the depot sells an electric cart.",
+    taxes: "You go on the payroll, and get your first pay stub.",
+    insurance: "The bank starts selling insurance.",
+    invest: "The investment office opens.",
+    card: "You can ask the bank for a credit card.",
+    companies: "You can buy shares in single companies.",
+  } as Partial<Record<Opening, string>>,
+};
+
 export const people = {
   dez: { name: "Dez", lines: ["I bought three hats today. Three! I have one head.", "Payday is my favorite day. The day after is my least favorite.", "Your place is looking good. Mine is mostly hats."] },
   park: { name: "Mrs. Park", lines: ["I fill my bills jar first. Then I can enjoy the rest.", "A little in the safety jar each month. It adds up.", "I waited five months for my garden bench. I sit on it every day."] },
   theo: { name: "Theo", lines: ["Between us, always check the price of one, not the price of the pack.", "That sale sign? It has been there since spring.", "You can sell furniture back to us, but only for half."] },
+};
+
+/** The mini games out in town, by id. Their own words are in arcade/. */
+export const minis: Record<string, { about: string }> = {
+  "debt-drag": { about: "Pull a debt that grows, and pay it off before it gets too heavy." },
+  "unit-price-slice": { about: "Packs fly up. Slice the ones with the best price for one." },
 };
 
 export const looks = [
