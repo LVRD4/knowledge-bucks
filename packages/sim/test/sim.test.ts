@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apply, bankMonth, billLines, billsDue, cardLimit, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
-import { aMonth, checkContent, coming, content as c, firstPay } from "../../content/src/index.ts";
+import { apply, bankMonth, billLines, billsDue, cardLimit, choicesNow, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillReport, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
+import { aMonth, checkContent, coming, content as c, firstPay, grownups, survey } from "../../content/src/index.ts";
+import { answersAsText, questionsFor } from "../../game/js/survey.js";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
 const work = (s: GameState, pick = 0) => { while (s.shiftsLeft) { s = run(s, { type: "finishShift" }); if (s.event) s = run(s, { type: "answerEvent", choice: c.events[s.event]!.choices[pick]!.id }); } return s; };
@@ -16,6 +17,70 @@ test("speech bubbles hold one short idea: 15 words at most, for every goal", () 
     const said = [pay.start, ...jars.flatMap((s) => [pay.about.bills(s), pay.about.goal(s), pay.about.safety()]), month.work, month.bills("$1,240"), month.left("$390"), month.end];
     for (const line of said) assert.ok(line.split(" ").length <= 15, line);
   }
+});
+
+test("playtest questions: short, can be answered honestly, and the right answer moves around", () => {
+  const all = survey.questions, ids = all.map((q) => q.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(all.filter((q) => !q.choices).length >= 2, "some questions are typed");
+  for (const q of all) {
+    assert.ok(q.ask.split(" ").length <= 25, q.ask);
+    if (!q.choices) { assert.equal(q.right, undefined); continue; }
+    assert.ok(q.choices.length >= 3 && new Set(q.choices.map((x) => x.id)).size === q.choices.length, q.id);
+    if (q.right) { assert.ok(q.choices.some((x) => x.id === q.right), q.id); assert.equal(q.choices.at(-1)!.id, "unsure", "a guess is never forced"); }
+  }
+  // Always tapping the same place must not look like learning.
+  const spots = all.filter((q) => q.right).map((q) => q.choices!.findIndex((x) => x.id === q.right));
+  assert.equal(new Set(spots).size, spots.length);
+});
+
+test("playtest questions: nobody is asked about something that has not opened yet", () => {
+  const asked = (month: number) => questionsFor(month).map((q) => q.id);
+  assert.ok(!asked(RULES.opens.loan - 1).includes("borrow") && asked(RULES.opens.loan).includes("borrow"));
+  assert.ok(!asked(RULES.opens.taxes - 1).includes("tax") && asked(RULES.opens.taxes).includes("tax"));
+});
+
+test("playtest questions: the copied answers say what was picked, typed and left out", () => {
+  const text = answersAsText([{ month: 1, answers: { again: "month", first: "bills", safety: " For  when\nthings break " } }, { month: 2, answers: { first: "room" } }]);
+  const [one, two] = text.split("Player 2");
+  for (const part of ["Player 1, in month 1", "Play another month", "Put money in the bills jar (right)", "\"For when things break\"", "No answer"]) assert.ok(one!.includes(part), part);
+  assert.ok(two!.includes("Buy something for my room (not right)"));
+});
+
+test("event cards: every answer lands in every place about equally often, and none goes missing", () => {
+  for (const [id, card] of Object.entries(c.events)) {
+    const n = card.choices.length, games = 600, seen = card.choices.map(() => Array(n).fill(0) as number[]);
+    for (let seed = 1; seed <= games; seed++) {
+      const list = choicesNow({ ...newGame(seed * 7919, "gaming", c), event: id }, c);
+      assert.deepEqual(new Set(list), new Set(card.choices));
+      list.forEach((x, at) => seen[card.choices.indexOf(x)]![at]++);
+    }
+    for (const row of seen) for (const k of row) assert.ok(Math.abs(k / games - 1 / n) < 0.1, `${id}: ${seen.join(" | ")}`);
+  }
+});
+
+test("event cards: the order stays put after a reload, and looking at it changes nothing", () => {
+  const s: GameState = { ...newGame(11, "gaming", c), event: "loans" }, before = structuredClone(s), order = choicesNow(s, c);
+  assert.deepEqual(choicesNow(s, c), order);
+  assert.deepEqual(s, before);
+  assert.deepEqual(choicesNow(loadSave(JSON.parse(JSON.stringify(s)), c)!, c), order);
+  assert.deepEqual(choicesNow({ ...s, event: null }, c), []);
+});
+
+test("event cards: where a button sits never hints at how a risky choice turns out", () => {
+  // The fridge can break later by chance. Its luck must be the same whether the choice is on top or not.
+  const luck = { top: [0, 0], other: [0, 0] };
+  const risky = Object.entries(c.events).flatMap(([id, e]) => e.choices.filter((x) => x.effect?.later && x.effect.later.chance < 1).map((x) => ({ id, x })))[0]!;
+  for (let seed = 1; seed <= 3000; seed++) {
+    let s: GameState = { ...newGame(seed * 7919, "gaming", c), event: risky.id, cash: 5000, shiftsLeft: 0 };
+    const place = choicesNow(s, c)[0] === risky.x ? luck.top : luck.other;
+    s = run(s, { type: "answerEvent", choice: risky.x.id });
+    for (let m = 0; m < risky.x.effect!.later!.inMonths; m++) s = run(s, { type: "endMonth" });
+    place[0]++; if (s.report!.news.includes(risky.x.effect!.later!.text)) place[1]++;
+  }
+  const rate = ([n, hit]: number[]) => hit! / n!;
+  assert.ok(luck.top[1]! > 0 && luck.other[1]! > 0, JSON.stringify(luck));
+  assert.ok(Math.abs(rate(luck.top) - rate(luck.other)) < 0.08, JSON.stringify(luck));
 });
 
 test("same save and same commands give the same result", () => {
@@ -398,6 +463,35 @@ test("coming up: looking ahead changes nothing, and a promised crop is always re
     s = run(s, { type: "endMonth" });
     assert.equal(s.month, crop.month); assert.equal(s.beds[0]!.left, 0);
   }
+});
+
+test("for grown-ups: what comes up lately decides the group, so one slip is not failing and an old success can fade", () => {
+  const s = newGame(1, "gaming", c), e = (situation: string, month: number, good: boolean) => ({ skill: "value" as const, situation, month, good });
+  const of = (...list: GameState["evidence"]) => skillReport({ ...s, evidence: list }).find((x) => x.skill === "value")!;
+  assert.equal(of().group, "later");
+  assert.equal(of(e("snacks", 1, false)).group, "practicing");
+  assert.equal(of(e("snacks", 1, false), e("later", 2, false)).group, "talk");
+  assert.equal(of(e("snacks", 1, false), e("later", 2, false), e("scam", 3, true), e("later", 9, true)).group, "practicing");
+  const good = [e("snacks", 1, true), e("sale", 2, true), e("scam", 3, true)];
+  assert.equal(of(...good).group, "learned");
+  assert.equal(of(...good, e("later", 4, false)).group, "learned");
+  assert.equal(of(...good, e("later", 4, false), e("scam", 5, false)).group, "talk");
+});
+
+test("for grown-ups: shows the latest misses, newest first and each once, and changes nothing", () => {
+  const s = newGame(1, "gaming", c); s.evidence = [["a normal month", 1], ["a month with extra bills", 2], ["a month with extra bills", 3]].map(([situation, month]) => ({ skill: "budget", situation: situation as string, month: month as number, good: false }));
+  const before = structuredClone(s), list = skillReport(s), budget = list.find((x) => x.skill === "budget")!;
+  assert.deepEqual(budget.missed, [{ situation: "a month with extra bills", month: 3 }, { situation: "a normal month", month: 1 }]);
+  assert.deepEqual([budget.good, budget.seen], [0, 3]);
+  assert.deepEqual(s, before);
+});
+
+test("for grown-ups: everything that can go wrong in a game has words of its own", () => {
+  const seen = new Set<string>();
+  for (let seed = 0; seed < 150; seed++) for (const e of randomPlay(seed, 300, () => {}).evidence) if (!e.good) seen.add(`${e.skill}|${e.situation}`);
+  for (const [id, card] of Object.entries(c.events)) if (card.skill && card.choices.some((x) => x.good === false)) seen.add(`${card.skill}|${id}`);
+  assert.ok(seen.size > 20, `${seen.size}`);
+  for (const k of seen) { const [skill, situation] = k.split("|"); assert.ok(grownups.missed(skill as "value", situation!), k); }
 });
 
 test("random play: money is never negative, never broken, and every change is accounted for", () => {

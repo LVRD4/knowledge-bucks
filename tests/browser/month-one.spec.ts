@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { content } from "../../packages/content/src/index.ts";
 import type { GameState } from "../../packages/sim/src/types.ts";
 
 declare global {
@@ -83,8 +84,8 @@ test("a player can finish month 1 on a phone", async ({ page, baseURL }) => {
         await tap("Done");
       }
       if ((await game(page)).event) {
-        await expect(sheet.locator(".pick button").first()).toBeVisible();
-        await sheet.locator(".pick button").first().tap();
+        // By name, because the order changes from game to game.
+        await sheet.getByRole("button", { name: content.events[(await game(page)).event!]!.choices[0]!.label, exact: true }).tap();
         await tap("OK");
         expect((await game(page)).event).toBeNull();
       }

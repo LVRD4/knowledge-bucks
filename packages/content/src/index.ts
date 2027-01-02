@@ -1,4 +1,4 @@
-import type { Content, JarId, Opening, SkillId } from "../../sim/src/types.ts";
+import type { Content, JarId, Opening, SkillGroup, SkillId } from "../../sim/src/types.ts";
 
 /** Everything a writer can change without touching the rules. Money is whole dollars, and prices here stay in tens. */
 export const content: Content = {
@@ -277,6 +277,60 @@ export const skills: Record<SkillId, { name: string; about: string; ask: string 
   value: { name: "Judging a deal", about: "Compares real costs and spots pressure or tricks.", ask: "Next time we shop, can you find a big pack that costs more per item?" },
 };
 
+/** What went wrong, by what the rules call the situation. Say what happened, not what the child is like. */
+const misses: Record<string, string> = {
+  "a normal month": "The usual bills were not all covered",
+  "a month with extra bills": "An extra bill came, and the bills were not all covered",
+  "a month with shopping": "Went shopping, and the bills jar was not full at the end of the month",
+  "a month without shopping": "The bills jar was not full at the end of the month",
+  "adding to the goal jar": "Saved for the goal, but the bills were not all covered",
+  "choosing a bank": "Picked the bank that paid less after its fee",
+  "switching banks": "Switched to the bank that paid less after its fee",
+  "interest beats the fee": "The bank fee was as big as the interest, or bigger",
+  "safety money first": "Invested with less than $200 in the safety jar",
+  "spreading it out": "Put money in only one or two companies",
+  "paying a loan on time": "Had a loan, and the month ended short",
+  "paying the whole card bill": "Did not pay the whole card bill, so interest was added",
+};
+
+/** The page for grown-ups, in the notebook. A child can read it too, so it has to be kind and true. */
+export const grownups = {
+  title: "For grown-ups",
+  row: "What is going well, and what to talk about",
+  about: "This shows what happened in the game. It is not a grade. It stays on this device.",
+  months: "Months finished",
+  paid: "Months with every bill paid",
+  paidOf: (n: number, of: number) => `${n} of ${of}`,
+  goals: "Rooms finished",
+  safety: "In the safety jar now",
+  owed: "Owed after short months",
+  empty: "Nothing to show yet. Come back after the first month.",
+  groups: {
+    talk: { title: "Worth talking about", about: "These went wrong at least two of the last three times." },
+    practicing: { title: "Still practicing", about: "These have come up, but not often enough to be sure." },
+    learned: { title: "Learned", about: "These went well at least three times, in different months and situations." },
+    later: { title: "Not come up yet", about: "The game has not reached these, so they say nothing about your child." },
+  } as Record<SkillGroup, { title: string; about: string }>,
+  went: (good: number, seen: number) => `Went well ${good} of ${seen} ${seen === 1 ? "time" : "times"}`,
+  miss: (month: number, what: string) => `Month ${month}: ${what}.`,
+  ask: "Ask at home:",
+  note: "\"Try this month again\" also takes back what happened in that month, so it will not show here.",
+  close: "Close",
+  /** Nothing if the situation has no words. The tests make sure every one that can go wrong does. */
+  missed: (skill: SkillId, situation: string): string | undefined => {
+    const card = content.events[situation], goal = content.goals[situation];
+    if (card) {
+      const name = card.title.replace(/"/g, "").replace(/[!.]$/, "");
+      if (skill === "surprise") return `"${name}": nothing was saved for it, or the month ended short`;
+      if (skill === "risk") return `"${name}": no insurance, and not enough in the safety jar`;
+      return `"${name}": picked the weaker answer`;
+    }
+    if (skill === "saving" && goal) return `Finished the ${goal.name.toLowerCase()}, but with a short month or borrowed money`;
+    if (situation.startsWith("selling ")) return `Made no profit ${situation}, after seeds, booth and flyers`;
+    return misses[situation];
+  },
+};
+
 interface PayNow { jars: Record<JarId, number>; due: number; cost: number }
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 /** "How a month works". Mrs. Park walks you through a pretend month, in 15 words or fewer at a time. */
@@ -343,6 +397,88 @@ export const people = {
   dez: { name: "Dez", lines: ["I bought three hats today. Three! I have one head.", "Payday is my favorite day. The day after is my least favorite.", "Your place is looking good. Mine is mostly hats."] },
   park: { name: "Mrs. Park", lines: ["I fill my bills jar first. Then I can enjoy the rest.", "A little in the safety jar each month. It adds up.", "I waited five months for my garden bench. I sit on it every day."] },
   theo: { name: "Theo", lines: ["Between us, always check the price of one, not the price of the pack.", "That sale sign? It has been there since spring.", "You can sell furniture back to us, but only for half."] },
+};
+
+interface SurveyQuestion {
+  id: string;
+  ask: string;
+  /** Buttons to pick from. Without them, the player types. */
+  choices?: { id: string; label: string }[];
+  /** For a question that checks an idea. The player is never told, and only the copied answers show it. */
+  right?: string;
+  /** The month it can first be asked, for ideas that open later. */
+  from?: number;
+}
+
+/**
+ * Questions for children who test the game with a grown-up beside them. What each one tells us is in docs/PLAYTEST.md.
+ * Ask "again" first, before the other questions tire anyone out or hint at what we hope to hear.
+ */
+export const survey = {
+  who: people.park.name,
+  title: "Help us make the game better",
+  hello: "We are testing the game, not you. Say what you really think.",
+  about: "You can skip any question. Your answers stay on this device, for the grown-up who is helping you.",
+  start: "Start",
+  notNow: "Not now",
+  count: (n: number, of: number) => `Question ${n} of ${of}`,
+  typeHere: "Your answer",
+  private: "Please don't type names, or where you live or go to school.",
+  back: "Back",
+  skip: "Skip",
+  next: "Next",
+  thanks: "Thank you!",
+  after: "That really helps. Now show your answers to the grown-up who is helping you.",
+  see: "See answers",
+  done: "Back to the island",
+  results: "Answers on this device",
+  kept: "Nothing is sent anywhere. Copy the answers to keep them.",
+  none: "No answer",
+  player: (n: number, month: number) => `Player ${n}, in month ${month}`,
+  right: "right",
+  wrong: "not right",
+  copy: "Copy",
+  copied: "Copied. Paste the answers into your notes.",
+  noCopy: "Copying did not work. Take a picture of the screen instead.",
+  clear: "Delete",
+  clearTitle: "Delete all the answers?",
+  clearAbout: "This deletes every player's answers from this device. Copy them first if you need them.",
+  keep: "Keep them",
+  close: "Close",
+  questions: [
+    { id: "again", ask: "What do you want to do now?", choices: [
+      { id: "stop", label: "Stop. I'm done with this game" }, { id: "later", label: "Stop now, and play again another day" },
+      { id: "month", label: "Play another month" }, { id: "unsure", label: "I'm not sure" },
+    ] },
+    { id: "fun", ask: "Which part did you like most?", choices: [
+      { id: "jobs", label: "Working at a job" }, { id: "room", label: "Saving for my room and decorating it" }, { id: "garden", label: "The garden and the market" },
+      { id: "fish", label: "Fishing" }, { id: "walk", label: "Walking around and meeting neighbors" }, { id: "mini", label: "A mini game" }, { id: "none", label: "None of it was much fun" },
+    ] },
+    { id: "least", ask: "Which part did you like least?", choices: [
+      { id: "walk", label: "Walking from place to place" }, { id: "jobs", label: "Working at a job" }, { id: "jars", label: "Putting money in jars" },
+      { id: "read", label: "Reading" }, { id: "bills", label: "Paying bills" }, { id: "other", label: "Something else" }, { id: "none", label: "Nothing. I liked all of it" },
+    ] },
+    { id: "stuck", ask: "When were you not sure what to do?", choices: [
+      { id: "start", label: "Right at the start" }, { id: "work", label: "While working" }, { id: "money", label: "With the jars or the bills" },
+      { id: "find", label: "Finding where to go" }, { id: "other", label: "Another time" }, { id: "never", label: "Never. I always knew" },
+    ] },
+    { id: "words", ask: "How much was there to read?", choices: [
+      { id: "much", label: "Too much" }, { id: "fine", label: "About right" }, { id: "little", label: "Too little. I wanted to know more" },
+    ] },
+    { id: "safety", ask: "A friend asks you, \"What is the safety jar for?\" What do you tell them?" },
+    { id: "first", ask: "You just got paid, and your bills are not covered yet. What would you do first?", right: "bills", choices: [
+      { id: "room", label: "Buy something for my room" }, { id: "bills", label: "Put money in the bills jar" },
+      { id: "goal", label: "Put it all in the goal jar" }, { id: "unsure", label: "I'm not sure" },
+    ] },
+    { id: "borrow", from: 3, ask: "Two people borrow $100 from a bank. One pays it back fast, and one pays it back slowly. Who pays more in all?", right: "slow", choices: [
+      { id: "fast", label: "The fast one" }, { id: "same", label: "They pay the same" }, { id: "slow", label: "The slow one" }, { id: "unsure", label: "I'm not sure" },
+    ] },
+    { id: "tax", from: 4, ask: "You earned $365 at work, but only $310 reached you. Where did the rest go?", right: "town", choices: [
+      { id: "town", label: "To taxes, for things people share" }, { id: "bank", label: "To the bank, as a fee" }, { id: "boss", label: "Back to my boss" }, { id: "unsure", label: "I'm not sure" },
+    ] },
+    { id: "plan", ask: "If you play again, what do you want to do next in the game?" },
+    { id: "change", ask: "If you could change or add one thing, what would it be?" },
+  ] as SurveyQuestion[],
 };
 
 /** The mini games out in town, by id. Their own words are in arcade/. */

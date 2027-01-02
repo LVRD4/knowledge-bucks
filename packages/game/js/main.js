@@ -1,7 +1,7 @@
 // Connects the money rules (engine/) to the island on screen.
 // Money is only ever changed by do_(), which calls apply() from the rules.
-import {apply,cardLimit,cardRoom,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
-import {aMonth,coming,content,firstPay,looks,minis,people,skills} from '../../content/src/index.ts';
+import {apply,cardLimit,cardRoom,choicesNow,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
+import {aMonth,coming,content,firstPay,grownups,looks,minis,people,skills,survey} from '../../content/src/index.ts';
 import {at,box,ball,cyl,cv,draw,glow,grow,LIVE,look,mesh,mul,STILL,upload} from './render.js';
 import {buildWorld,BEDS,doorOf,drawBed,drawBoot,drawCart,drawCrop,drawDoor,drawFish,drawRod,drawStock,drawTown,furn,parcelBox,plantSpots,hits as blocked,HOME,HOUSES,person,solids,SPOTS} from './island.js';
 
@@ -11,6 +11,8 @@ import {checkout,fishing,sort} from './games.js';
 import {payday} from './jars.js';
 import {miniAt,openMini,starsOf} from './arcade.js';
 import {pretendMonth} from './month.js';
+import {askSurvey,savedAnswers,showAnswers} from './survey.js';
+import {grownupsPage} from './grownups.js';
 import {clock,drawLife,dust,fall,hearts as heartsAt,move,pose,puff,soil,splash,spring,stepLife,toss} from './life.js';
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -89,6 +91,11 @@ const goalPick=first=>{const open=Object.entries(GOALS).filter(([id])=>!G.goalsD
   sheet(`<h2>What do you want to build?</h2><p>${first?'This empty room is yours. Pick what to save for first.':'Pick your next goal.'}</p><div class="pick">${open.map(([id,g])=>{const need=g.items.filter(i=>!has(G,i));return`<button data-do="g" data-v="${id}">${g.name}, ${usd(need.reduce((a,i)=>a+ITEMS[i].price,0))}<small>${need.map(i=>ITEMS[i].name).join(', ')||'You own all of it already'}</small></button>`}).join('')}</div>`,{g:v=>{do_({type:'setGoal',goal:v});shut();if(first&&G.month===1&&G.shiftsLeft===4)later(intro)}},first)};
 /** A pretend month, with the usual pay and the usual bills. */
 const intro=()=>{sheet('<div class="pay"></div>');pretendMonth($('sheet').firstChild,{words:aMonth(low(GOALS[G.goal].name)),face:parkFace(),pay:round(RULES.pay.reduce((a,n)=>a+n,0)/RULES.pay.length),shifts:RULES.shifts,bills:content.bills,usd,play,done:shut})};
+/** Questions for children testing the game. Every answer is kept as it is given, so this can close at any time. */
+const surveySheet=()=>{sheet('<div class="ask"></div>',{},true);askSurvey($('sheet').firstChild,{month:G.month,face:parkFace(),play,see:answerSheet,done:shut})};
+const answerSheet=()=>{sheet('<div class="ask"></div>');showAnswers($('sheet').firstChild,{say,done:shut})};
+/** How the money skills are going. It only reads the save. */
+const grownupSheet=()=>sheet(grownupsPage(G));
 /** The furniture of a goal that is still packed away. */
 const packed=id=>GOALS[id].items.filter(i=>G.owned.includes(i)&&!G.placed.some(p=>p.item===i));
 /** Where the new furniture could go, around what is already in the room. Only for the picture: nothing is placed. */
@@ -131,7 +138,7 @@ const buy=k=>{const i=ITEMS[k],fromCash=max(0,i.price-(goalMissing(G,content).in
   const go=()=>bought(k);
   if(fromCash&&gap>0&&!G.shiftsLeft)sheet(`<h2>Bill money</h2><p>After buying the ${low(i.name)}, you would be ${usd(gap)} short for this month's bills. Your safety and goal jars would be used first. Anything still missing becomes a payment plan.</p><div class="end"><button data-do="n">Not now</button><button class="hot" data-do="y">Buy anyway</button></div>`,{n:shopSheet,y:go});else go()};
 
-const cardSheet=()=>{const e=content.events[G.event];if(!e)return;play('card');sheet(`<p class="who">${e.speaker}</p><h2>${e.title}</h2><p>${e.text}</p><div class="pick">${e.choices.map(c=>`<button data-do="c" data-v="${c.id}">${c.label}</button>`).join('')}</div>`,{c:v=>{const c=e.choices.find(q=>q.id===v);do_({type:'answerEvent',choice:v});sheet(`<p class="who">${e.speaker}</p><h2>${c.label}</h2><p>${c.result}</p><div class="end"><button class="hot" data-x>OK</button></div>`)}},true)};
+const cardSheet=()=>{const e=content.events[G.event];if(!e)return;play('card');sheet(`<p class="who">${e.speaker}</p><h2>${e.title}</h2><p>${e.text}</p><div class="pick">${choicesNow(G,content).map(c=>`<button data-do="c" data-v="${c.id}">${c.label}</button>`).join('')}</div>`,{c:v=>{const c=e.choices.find(q=>q.id===v);do_({type:'answerEvent',choice:v});sheet(`<p class="who">${e.speaker}</p><h2>${c.label}</h2><p>${c.result}</p><div class="end"><button class="hot" data-x>OK</button></div>`)}},true)};
 
 const endSheet=()=>{const due=billsDue(G,content),left=G.shiftsLeft;sheet(`<h2>End month ${G.month}?</h2><p>${left?`You can still work ${s_(left,'more shift')}.`:'All your shifts are done.'} Bills are ${usd(due)} and your bills jar has ${usd(G.jars.bills)}.${G.jars.bills<due?' The rest comes from spending money, then safety, then goal.':''}</p><div class="end"><button data-x>Keep playing</button><button class="hot" data-do="go">End month</button></div>`,{go:()=>{if(hold)stow();U.parcel=-1;clearMoney();const ev=do_({type:'endMonth'},true);if(!ev)return;monthStart=structuredClone(G);play('month');closeSheet(ev)}})};
 // Every change at the end of the month, one after another. A tap shows the rest at once.
@@ -156,8 +163,8 @@ const noteSheet=()=>{const next=[...SKILLS].sort((a,b)=>skillStatus(G,a).good-sk
   <h3>Talk about it at home</h3><p>${skills[next].ask}</p>${G.charges.length?`<h3>Monthly payments</h3>${G.charges.map(x=>row(x.label,x.canCancel?`<button data-do="cancel" data-v="${x.id}">Cancel</button>`:`<b>${usd(x.amount)}</b>`,`${usd(x.amount)} a month${x.startsIn>0?', starts next month':x.months>0?`, ${s_(x.months,'payment')} left`:''}`)).join('')}`:''}
   <h3>Neighbors</h3>${Object.keys(G.friends).map(id=>row(people[id].name,hearts(G.friends[id]),G.friends[id].thanked?'Good friends':'Talk and give presents to become friends')).join('')}${isOpen(G,'loan')?row('Trust score',`<b>${G.trust} of 100</b>`,'Goes up when every bill is paid on time'):''}${row('Everything you have',`<b>${usd(worth(G))}</b>`,'Jars and investments, minus what you owe')}
   ${row('Money log','<button data-do="log">Look</button>','Everything that came in and went out')}
-  <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('How a month works','<button data-do="month">Show me</button>','Play a pretend month')}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
-  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),month:()=>intro(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
+  <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('How a month works','<button data-do="month">Show me</button>','Play a pretend month')}${row(grownups.title,'<button data-do="grown">Open</button>',grownups.row)}${row(survey.title,'<button data-do="ask">Start</button>','A few questions for people testing the game')}${savedAnswers().length?row(survey.results,'<button data-do="answers">Look</button>',s_(savedAnswers().length,'player')):''}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
+  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),month:()=>intro(),grown:()=>grownupSheet(),ask:()=>surveySheet(),answers:()=>answerSheet(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
    snd:()=>{U.sound=!U.sound;setSound(U.sound);noteSheet()},redo:()=>{hold=null;clearMoney();G=structuredClone(monthStart);U.parcel=-1;unstick();shut();say(`Back to the start of month ${G.month}.`)},
    new:()=>sheet('<h2>Start over?</h2><p>This clears your room, money and skills on this device.</p><div class="end"><button data-do="n">Keep my game</button><button class="hot" data-do="y">Start over</button></div>',{n:noteSheet,y:()=>{hold=null;clearMoney();G=newGame(Date.now()%1e9|0,'gaming',content);const snd=U.sound;U={...freshU(),sound:snd};monthStart=structuredClone(G);after=null;setView('walk');welcome()}})})};
 
@@ -327,7 +334,7 @@ const st=$('stick'),knob=(x,y)=>{stick.x=x;stick.y=y;$('knob').style.transform=`
 const sm=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46,l=max(1,hypot(x,y));knob(x/l,y/l)};
 st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);sm(e)});st.addEventListener('pointermove',e=>st.hasPointerCapture(e.pointerId)&&sm(e));for(const t of['pointerup','pointercancel'])st.addEventListener(t,()=>knob(0,0));
 addEventListener('keydown',e=>{if(playing)return;if(show){if(!e.repeat){e.preventDefault();endScene()}return}if(sheetUp()){if(e.key==='Escape'&&!$('sheet').dataset.must)shut();
-    if(e.key==='Tab'){const f=[...$('sheet').querySelectorAll('button:not(:disabled),input')],a=document.activeElement;if(f.length&&(e.shiftKey?a===f[0]||a===$('sheet'):a===f.at(-1))){e.preventDefault();f.at(e.shiftKey?-1:0).focus()}}return}
+    if(e.key==='Tab'){const f=[...$('sheet').querySelectorAll('button:not(:disabled),input,textarea')],a=document.activeElement;if(f.length&&(e.shiftKey?a===f[0]||a===$('sheet'):a===f.at(-1))){e.preventDefault();f.at(e.shiftKey?-1:0).focus()}}return}
   if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=low(e.key);keys[k]=1;if(k.startsWith('arrow'))e.preventDefault();if(e.repeat)return;if(k==='g')setView(U.view==='god'?'walk':'god');if(k==='e'&&!$('act').hidden)$('act').click()});
 addEventListener('keyup',e=>delete keys[low(e.key)]);addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
 

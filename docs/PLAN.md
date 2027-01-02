@@ -45,13 +45,16 @@ A game children want to play without being told to, that parents trust, and that
 - The first pay is a pile of notes to drag or tap into three jars, while Mrs. Park says what each jar is for. A move can be taken back, and nothing is scored
 - "Coming up" in the month report: up to three certain things ahead, such as a crop that will be ready. It never hints at prices or accidents
 - Two mini games out in town from month 2: Debt Drag at the bank and Unit Price Slice at the market. Free to play, with stars and a best score. They pay nothing and use no shift
+- Event cards show their answers in a mixed-up order, so always tapping the top button no longer looks like learning
+- Questions for playtests, in the notebook: nine to eleven, three of them typed. Answers stay on the device, and a grown-up can copy or delete them. See `docs/PLAYTEST.md`
+- A page for grown-ups, in the notebook: how each skill is going, what went wrong lately and a question to ask at home. It only reads the save and sends nothing. Settings are not built. See section 11 of `docs/IDEAS.md`
 - Notebook with eleven money skills, "try this month again", saves on the device
 
 ## Not tested yet
 
 - Any real phone: smoothness, joystick, belt speed, reeling, adding to the home screen
 - A phone held sideways works, but the bars cover much of the town
-- Any child. First mix up the answer buttons: the right answer is always on top today, so a test would mislead us. Then, before adding much more, watch five children aged 10 to 12 play. Go on if three ask for another month.
+- Any child. Before adding much more, watch five children aged 10 to 12 play. Go on if three ask for another month. How to run it is in `docs/PLAYTEST.md`.
 - Months 2 and later in a browser. The automated playthrough covers month 1 only.
 
 ## Next
@@ -62,7 +65,7 @@ The build order in `ARCHITECTURE.md` comes first: phone and child testing, then 
 2. Mini games, built separately from the brief in `docs/MINI-GAMES.md`. Three great ones first, tested with children, then more.
 3. More town projects, each bringing a neighbor, job or story.
 4. A smoothie shop job that can later become a business the player owns.
-5. Money ideas you can see and touch instead of read. Then mixing up the answer buttons, "Stop for today" and a question for home, a whole house with furniture you can use, Dez's phone game and bait you choose, choosing and switching jobs, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
+5. Money ideas you can see and touch instead of read. Then "Stop for today" and a question for home, a whole house with furniture you can use, Dez's phone game and bait you choose, choosing and switching jobs, promotions at work, days and nights, trips to other islands, building on the island, and building a home. The designs and the order are in `docs/IDEAS.md`.
 6. Certificates of deposit and inflation. Then home loans and retirement, for ages 12 and up.
 
 ## Before accounts or a family pilot
