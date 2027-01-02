@@ -1,4 +1,4 @@
-import type { Charge, Choice, Coming, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, JobId, LogLine, Market, MoneyKind, BillLine, Opening, Placed, Pot, Result, SkillId } from "./types.ts";
+import type { Charge, Choice, Coming, Command, Content, Effect, Evidence, GameEvent, GameState, JarId, JobId, LogLine, Market, MoneyKind, BillLine, Opening, Placed, Pot, Result, SkillId, SkillReport } from "./types.ts";
 export type * from "./types.ts";
 
 export const RULES = {
@@ -13,6 +13,8 @@ export const RULES = {
   maxRepay: 200,
   room: { w: 10, d: 8 },
   timesToLearn: 3,
+  /** A grown-up sees how the last `recent` times went. This many misses among them is worth talking about. */
+  recent: 3, talkAfter: 2,
   /** The month each part of money life opens. */
   opens: { bank: 2, stand: 2, loan: 3, card: 6, taxes: 4, insurance: 5, invest: 5, companies: 7 },
   /** Percent taken from each paycheck, and percent really owed at tax time. */
@@ -126,6 +128,15 @@ export function skillStatus(s: GameState, skill: SkillId): { good: number; seen:
   const all = s.evidence.filter((e) => e.skill === skill), good = all.filter((e) => e.good);
   const learned = good.length >= RULES.timesToLearn && new Set(good.map((e) => e.situation)).size >= 2 && new Set(good.map((e) => e.month)).size >= 2;
   return { good: good.length, seen: all.length, learned };
+}
+
+/** Every skill for the grown-ups' page. It only reads the save. Recent times count most, so an old success cannot hide a new problem. */
+export function skillReport(s: GameState): SkillReport[] {
+  return SKILLS.map((skill) => {
+    const { good, seen, learned } = skillStatus(s, skill), bad = s.evidence.filter((e) => e.skill === skill).slice(-RULES.recent).filter((e) => !e.good).reverse();
+    const missed = bad.filter((e, i) => bad.findIndex((x) => x.situation === e.situation) === i).map(({ situation, month }) => ({ situation, month }));
+    return { skill, group: !seen ? "later" : bad.length >= RULES.talkAfter ? "talk" : learned ? "learned" : "practicing", good, seen, missed };
+  });
 }
 
 export function size(p: Placed, c: Content): [number, number] {

@@ -535,12 +535,71 @@ Watch what children do in the month after they reach their first goal. If they g
 
 - **Resting on "Stop for today".** If the bed ends the visit now and ends the day later (section 4), one button would mean two things. Pick one meaning before building it.
 
+## 11. A page for grown-ups
+
+**The goal:** a parent can see in one minute what their child understands, where they are stuck and what to talk about.
+
+**Two different people want this.** Keep them apart, because the privacy rules are not the same.
+
+| Who | Sees | Where |
+| --- | --- | --- |
+| A parent, or the grown-up running a playtest | One child's game, on that child's device | In the notebook. Needs no account |
+| A parent, from their own phone | Their own children only | The parent portal, after accounts and the legal review |
+| Us, as admin | Totals across families, such as which skill most players get stuck on | Not before the legal review. It means collecting data from children |
+
+### Step 1: on the device. Built
+
+"For grown-ups" in the notebook only reads the save. It sends nothing and changes nothing.
+
+- **Numbers:** months finished, months with every bill paid, rooms finished, the safety jar, and anything owed.
+- **Worth talking about:** a skill that went wrong at least two of its last three times. It says what happened and when, and gives one question to ask at home.
+- **Still practicing, Learned, Not come up yet:** the other skills. A skill the game has not reached is never shown as a problem.
+
+The last three times decide, so one slip is not failing, and an old "Learned" cannot hide a new problem. The numbers are in `RULES`, the words are in `packages/content` under `grownups`.
+
+### What it cannot tell yet
+
+Fix these before trusting it too much:
+
+1. **Two tempting choices are not recorded.** Buying in "Only 10 minutes left!" and starting the trial in "One month free!" leave no trace, so "Judging a deal" looks better than it is. Decide if each one counts as a miss. Starting a free trial and canceling in time is a fair choice.
+2. **"Try this month again" erases the first try.** That is right for the player, but the first try is often what a parent needs to see.
+3. **It knows the result, not the reason.** A short month can be bad luck. A right answer can be a guess, more so on cards with two choices.
+4. **It does not say which answer was picked.** Keeping the choice in the evidence would let the page show it. That changes the save, so it needs a new version number.
+
+### Step 2: settings
+
+None are built. Suggestions, most useful first:
+
+| Setting | Why |
+| --- | --- |
+| Relaxed timing in every timed game | Each game has the option already. This sets it once |
+| Copy a summary | To keep, or to compare with next month. The playtest answers already work this way |
+| A reminder to stop after a number of months | It uses the natural stopping place. Never a clock, and never in the middle of a month |
+| Hide the playtest questions | A family does not need them |
+
+- Settings never give money, lower the bills or skip a lesson. Those would make the page above untrue.
+- The child can always see what a grown-up has changed.
+
+### Step 3: the parent portal
+
+The portal from the first version shows made-up numbers, points and a study streak. Replace its Insights page with this one, using `skillReport` on the saved game, so both places always agree.
+
+### Needs a decision first
+
+- **A lock.** Reading needs none: the child may see everything on the page, and it is written kindly. Settings might need one. A math question will not stop a 12-year-old, so it would have to be a code, and a forgotten code needs a way out.
+- **Which settings to build,** and whether "admin" means the grown-up at a playtest or us looking at many families.
+
+### How to know it works
+
+Show it to the parents of the five children who test the game. They can name one thing to talk about, and it matches what we saw while the child played.
+
 ## Suggested order
 
 1. **The first month you can see and touch.** "Coming up", the other half of this step, is built. Teaching money is what the game is for, and confused children leave early.
 2. **Mix up the answer buttons. Built.**
 3. **"Stop for today", and the question for home.** They give a reason to come back from any point in the month.
 4. **Connect the two finished mini games. Built,** at the bank and the market (section 10).
+   The page for grown-ups (section 11) is built too, on the device only. Its settings can come at any time.
 5. **A whole house, then furniture you can use,** starting with the beanbag, sofa, gaming desk and fish tank (section 10). Furniture is what children save for, so it should be worth reaching.
 6. **Dez's phone game as a card, bait you choose, and ideas that come back with new numbers.** All are small.
 7. **Choose your job, then promotions, starting with sorting.** Both use the same record of how each job is going. A better job is a reason to play another month. It also makes a trip easier to save for.

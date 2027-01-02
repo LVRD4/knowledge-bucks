@@ -47,6 +47,7 @@ A game children want to play without being told to, that parents trust, and that
 - Two mini games out in town from month 2: Debt Drag at the bank and Unit Price Slice at the market. Free to play, with stars and a best score. They pay nothing and use no shift
 - Event cards show their answers in a mixed-up order, so always tapping the top button no longer looks like learning
 - Questions for playtests, in the notebook: nine to eleven, three of them typed. Answers stay on the device, and a grown-up can copy or delete them. See `docs/PLAYTEST.md`
+- A page for grown-ups, in the notebook: how each skill is going, what went wrong lately and a question to ask at home. It only reads the save and sends nothing. Settings are not built. See section 11 of `docs/IDEAS.md`
 - Notebook with eleven money skills, "try this month again", saves on the device
 
 ## Not tested yet

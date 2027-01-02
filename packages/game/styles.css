@@ -109,3 +109,7 @@ body:has(#veil:not([hidden],.away)) #top.lift{z-index:3}body:has(#veil:not([hidd
 /* Questions for people testing the game. 16px or more, or an iPhone zooms in when typing starts. */
 .ask textarea{display:block;width:100%;min-height:112px;resize:none;font:inherit;font-weight:400;color:inherit;background:#f4f8fa;border:2px solid #9fb6c4;border-radius:14px;padding:10px 14px;user-select:text;-webkit-user-select:text}.ask textarea:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 #sheet .ask .tip{font-size:14px;color:var(--soft);margin:6px 0 0}#sheet .ask dl{margin:0}.ask dt{font-size:14px;font-weight:400;color:var(--soft);padding-top:8px;border-top:1px solid #dfe7ec}.ask dd{margin:0 0 8px;overflow-wrap:anywhere}.ask dd.none{color:var(--soft);font-weight:400}
+
+/* The page for grown-ups. */
+#sheet .grown .tip{font-size:14px;color:var(--soft);font-weight:400;margin:0 0 6px}.grown .skill{border-top:1px solid #dfe7ec;padding:8px 0}.grown .skill b{font-weight:600}.grown .skill small{display:block;font-size:14px;color:var(--soft);font-weight:400}
+.grown ul{margin:4px 0 0;padding-left:20px;font-weight:400}#sheet .grown .skill p{margin:6px 0 0;background:#fdf0c4;border-radius:12px;padding:8px 12px}

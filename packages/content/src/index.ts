@@ -1,4 +1,4 @@
-import type { Content, JarId, Opening, SkillId } from "../../sim/src/types.ts";
+import type { Content, JarId, Opening, SkillGroup, SkillId } from "../../sim/src/types.ts";
 
 /** Everything a writer can change without touching the rules. Money is whole dollars, and prices here stay in tens. */
 export const content: Content = {
@@ -275,6 +275,60 @@ export const skills: Record<SkillId, { name: string; about: string; ask: string 
   risk: { name: "Handling risk", about: "Has insurance or enough savings when an accident happens.", ask: "What do we have insurance for, and why?" },
   invest: { name: "Investing", about: "Keeps safety money first, spreads it out, and stays calm.", ask: "If you owned a tiny piece of a company, which would you pick, and what could go wrong?" },
   value: { name: "Judging a deal", about: "Compares real costs and spots pressure or tricks.", ask: "Next time we shop, can you find a big pack that costs more per item?" },
+};
+
+/** What went wrong, by what the rules call the situation. Say what happened, not what the child is like. */
+const misses: Record<string, string> = {
+  "a normal month": "The usual bills were not all covered",
+  "a month with extra bills": "An extra bill came, and the bills were not all covered",
+  "a month with shopping": "Went shopping, and the bills jar was not full at the end of the month",
+  "a month without shopping": "The bills jar was not full at the end of the month",
+  "adding to the goal jar": "Saved for the goal, but the bills were not all covered",
+  "choosing a bank": "Picked the bank that paid less after its fee",
+  "switching banks": "Switched to the bank that paid less after its fee",
+  "interest beats the fee": "The bank fee was as big as the interest, or bigger",
+  "safety money first": "Invested with less than $200 in the safety jar",
+  "spreading it out": "Put money in only one or two companies",
+  "paying a loan on time": "Had a loan, and the month ended short",
+  "paying the whole card bill": "Did not pay the whole card bill, so interest was added",
+};
+
+/** The page for grown-ups, in the notebook. A child can read it too, so it has to be kind and true. */
+export const grownups = {
+  title: "For grown-ups",
+  row: "What is going well, and what to talk about",
+  about: "This shows what happened in the game. It is not a grade. It stays on this device.",
+  months: "Months finished",
+  paid: "Months with every bill paid",
+  paidOf: (n: number, of: number) => `${n} of ${of}`,
+  goals: "Rooms finished",
+  safety: "In the safety jar now",
+  owed: "Owed after short months",
+  empty: "Nothing to show yet. Come back after the first month.",
+  groups: {
+    talk: { title: "Worth talking about", about: "These went wrong at least two of the last three times." },
+    practicing: { title: "Still practicing", about: "These have come up, but not often enough to be sure." },
+    learned: { title: "Learned", about: "These went well at least three times, in different months and situations." },
+    later: { title: "Not come up yet", about: "The game has not reached these, so they say nothing about your child." },
+  } as Record<SkillGroup, { title: string; about: string }>,
+  went: (good: number, seen: number) => `Went well ${good} of ${seen} ${seen === 1 ? "time" : "times"}`,
+  miss: (month: number, what: string) => `Month ${month}: ${what}.`,
+  ask: "Ask at home:",
+  note: "\"Try this month again\" also takes back what happened in that month, so it will not show here.",
+  close: "Close",
+  /** Nothing if the situation has no words. The tests make sure every one that can go wrong does. */
+  missed: (skill: SkillId, situation: string): string | undefined => {
+    const card = content.events[situation], goal = content.goals[situation];
+    if (card) {
+      const name = card.title.replace(/"/g, "").replace(/[!.]$/, "");
+      if (skill === "surprise") return `"${name}": nothing was saved for it, or the month ended short`;
+      if (skill === "risk") return `"${name}": no insurance, and not enough in the safety jar`;
+      return `"${name}": picked the weaker answer`;
+    }
+    if (skill === "saving" && goal) return `Finished the ${goal.name.toLowerCase()}, but with a short month or borrowed money`;
+    if (situation.startsWith("selling ")) return `Made no profit ${situation}, after seeds, booth and flyers`;
+    return misses[situation];
+  },
 };
 
 interface PayNow { jars: Record<JarId, number>; due: number; cost: number }

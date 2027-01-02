@@ -44,6 +44,8 @@ To see what they remember, ask the safety jar question again a week later.
 
 "Answers on this device" in the Notebook shows every player. Copy puts them all on the clipboard, and Delete removes them for good.
 
+"For grown-ups" in the Notebook shows what went well and what went wrong in this child's game. Look at it before you start a new game for the next child, because a new game clears it.
+
 ## Privacy
 
 - Answers stay in the browser on that device. The game sends nothing, and they are not part of the save.

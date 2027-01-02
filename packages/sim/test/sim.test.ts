@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apply, bankMonth, billLines, billsDue, cardLimit, choicesNow, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
-import { aMonth, checkContent, coming, content as c, firstPay, survey } from "../../content/src/index.ts";
+import { apply, bankMonth, billLines, billsDue, cardLimit, choicesNow, comingUp, loanOffer, onlyMinimum, invested, price, worth, canSpendOn, fits, goalCost, goalMissing, loadSave, monthMoney, newGame, RULES, skillReport, skillStatus, total, type Command, type GameEvent, type GameState } from "../src/index.ts";
+import { aMonth, checkContent, coming, content as c, firstPay, grownups, survey } from "../../content/src/index.ts";
 import { answersAsText, questionsFor } from "../../game/js/survey.js";
 
 const run = (s: GameState, ...cmds: Command[]) => { for (const x of cmds) { const r = apply(s, x, c); assert.ok(r.ok, !r.ok ? `${x.type}: ${r.error}` : ""); s = r.state; } return s; };
@@ -463,6 +463,35 @@ test("coming up: looking ahead changes nothing, and a promised crop is always re
     s = run(s, { type: "endMonth" });
     assert.equal(s.month, crop.month); assert.equal(s.beds[0]!.left, 0);
   }
+});
+
+test("for grown-ups: what comes up lately decides the group, so one slip is not failing and an old success can fade", () => {
+  const s = newGame(1, "gaming", c), e = (situation: string, month: number, good: boolean) => ({ skill: "value" as const, situation, month, good });
+  const of = (...list: GameState["evidence"]) => skillReport({ ...s, evidence: list }).find((x) => x.skill === "value")!;
+  assert.equal(of().group, "later");
+  assert.equal(of(e("snacks", 1, false)).group, "practicing");
+  assert.equal(of(e("snacks", 1, false), e("later", 2, false)).group, "talk");
+  assert.equal(of(e("snacks", 1, false), e("later", 2, false), e("scam", 3, true), e("later", 9, true)).group, "practicing");
+  const good = [e("snacks", 1, true), e("sale", 2, true), e("scam", 3, true)];
+  assert.equal(of(...good).group, "learned");
+  assert.equal(of(...good, e("later", 4, false)).group, "learned");
+  assert.equal(of(...good, e("later", 4, false), e("scam", 5, false)).group, "talk");
+});
+
+test("for grown-ups: shows the latest misses, newest first and each once, and changes nothing", () => {
+  const s = newGame(1, "gaming", c); s.evidence = [["a normal month", 1], ["a month with extra bills", 2], ["a month with extra bills", 3]].map(([situation, month]) => ({ skill: "budget", situation: situation as string, month: month as number, good: false }));
+  const before = structuredClone(s), list = skillReport(s), budget = list.find((x) => x.skill === "budget")!;
+  assert.deepEqual(budget.missed, [{ situation: "a month with extra bills", month: 3 }, { situation: "a normal month", month: 1 }]);
+  assert.deepEqual([budget.good, budget.seen], [0, 3]);
+  assert.deepEqual(s, before);
+});
+
+test("for grown-ups: everything that can go wrong in a game has words of its own", () => {
+  const seen = new Set<string>();
+  for (let seed = 0; seed < 150; seed++) for (const e of randomPlay(seed, 300, () => {}).evidence) if (!e.good) seen.add(`${e.skill}|${e.situation}`);
+  for (const [id, card] of Object.entries(c.events)) if (card.skill && card.choices.some((x) => x.good === false)) seen.add(`${card.skill}|${id}`);
+  assert.ok(seen.size > 20, `${seen.size}`);
+  for (const k of seen) { const [skill, situation] = k.split("|"); assert.ok(grownups.missed(skill as "value", situation!), k); }
 });
 
 test("random play: money is never negative, never broken, and every change is accounted for", () => {

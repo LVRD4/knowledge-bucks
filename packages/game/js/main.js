@@ -1,7 +1,7 @@
 // Connects the money rules (engine/) to the island on screen.
 // Money is only ever changed by do_(), which calls apply() from the rules.
 import {apply,cardLimit,cardRoom,choicesNow,loanOffer,loanPayoff,onlyMinimum,bankMonth,billLines,billsDue,comingUp,invested,isOpen,lineAmount,monthMoney,price,RULES,worth,canSpendOn,fits,goalCost,goalMissing,has,loadSave,newGame,sellPrice,size,skillStatus,SKILLS} from '../../sim/src/index.ts';
-import {aMonth,coming,content,firstPay,looks,minis,people,skills,survey} from '../../content/src/index.ts';
+import {aMonth,coming,content,firstPay,grownups,looks,minis,people,skills,survey} from '../../content/src/index.ts';
 import {at,box,ball,cyl,cv,draw,glow,grow,LIVE,look,mesh,mul,STILL,upload} from './render.js';
 import {buildWorld,BEDS,doorOf,drawBed,drawBoot,drawCart,drawCrop,drawDoor,drawFish,drawRod,drawStock,drawTown,furn,parcelBox,plantSpots,hits as blocked,HOME,HOUSES,person,solids,SPOTS} from './island.js';
 
@@ -12,6 +12,7 @@ import {payday} from './jars.js';
 import {miniAt,openMini,starsOf} from './arcade.js';
 import {pretendMonth} from './month.js';
 import {askSurvey,savedAnswers,showAnswers} from './survey.js';
+import {grownupsPage} from './grownups.js';
 import {clock,drawLife,dust,fall,hearts as heartsAt,move,pose,puff,soil,splash,spring,stepLife,toss} from './life.js';
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -93,6 +94,8 @@ const intro=()=>{sheet('<div class="pay"></div>');pretendMonth($('sheet').firstC
 /** Questions for children testing the game. Every answer is kept as it is given, so this can close at any time. */
 const surveySheet=()=>{sheet('<div class="ask"></div>',{},true);askSurvey($('sheet').firstChild,{month:G.month,face:parkFace(),play,see:answerSheet,done:shut})};
 const answerSheet=()=>{sheet('<div class="ask"></div>');showAnswers($('sheet').firstChild,{say,done:shut})};
+/** How the money skills are going. It only reads the save. */
+const grownupSheet=()=>sheet(grownupsPage(G));
 /** The furniture of a goal that is still packed away. */
 const packed=id=>GOALS[id].items.filter(i=>G.owned.includes(i)&&!G.placed.some(p=>p.item===i));
 /** Where the new furniture could go, around what is already in the room. Only for the picture: nothing is placed. */
@@ -160,8 +163,8 @@ const noteSheet=()=>{const next=[...SKILLS].sort((a,b)=>skillStatus(G,a).good-sk
   <h3>Talk about it at home</h3><p>${skills[next].ask}</p>${G.charges.length?`<h3>Monthly payments</h3>${G.charges.map(x=>row(x.label,x.canCancel?`<button data-do="cancel" data-v="${x.id}">Cancel</button>`:`<b>${usd(x.amount)}</b>`,`${usd(x.amount)} a month${x.startsIn>0?', starts next month':x.months>0?`, ${s_(x.months,'payment')} left`:''}`)).join('')}`:''}
   <h3>Neighbors</h3>${Object.keys(G.friends).map(id=>row(people[id].name,hearts(G.friends[id]),G.friends[id].thanked?'Good friends':'Talk and give presents to become friends')).join('')}${isOpen(G,'loan')?row('Trust score',`<b>${G.trust} of 100</b>`,'Goes up when every bill is paid on time'):''}${row('Everything you have',`<b>${usd(worth(G))}</b>`,'Jars and investments, minus what you owe')}
   ${row('Money log','<button data-do="log">Look</button>','Everything that came in and went out')}
-  <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('How a month works','<button data-do="month">Show me</button>','Play a pretend month')}${row(survey.title,'<button data-do="ask">Start</button>','A few questions for people testing the game')}${savedAnswers().length?row(survey.results,'<button data-do="answers">Look</button>',s_(savedAnswers().length,'player')):''}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
-  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),month:()=>intro(),ask:()=>surveySheet(),answers:()=>answerSheet(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
+  <h3>Game</h3>${row('Goal',`<button data-do="goal">Change</button>`,GOALS[G.goal].name)}${row('Character',`<button data-do="me">Change</button>`,looks[max(0,U.look)].name)}${row('Sound',`<button data-do="snd">${U.sound?'Turn off':'Turn on'}</button>`)}${row('How a month works','<button data-do="month">Show me</button>','Play a pretend month')}${row(grownups.title,'<button data-do="grown">Open</button>',grownups.row)}${row(survey.title,'<button data-do="ask">Start</button>','A few questions for people testing the game')}${savedAnswers().length?row(survey.results,'<button data-do="answers">Look</button>',s_(savedAnswers().length,'player')):''}${row('Try this month again',`<button data-do="redo">Go back</button>`,`Returns to the start of month ${monthStart.month}`)}${row('New game',`<button data-do="new">Start over</button>`)}<div class="end"><button class="hot" data-x>Close</button></div>`,
+  {cancel:v=>{do_({type:'cancelCharge',id:v});noteSheet()},log:()=>logSheet(),month:()=>intro(),grown:()=>grownupSheet(),ask:()=>surveySheet(),answers:()=>answerSheet(),goal:()=>goalPick(),me:()=>{let l=looks;sheet(`<h2>Change character</h2><div class="looks">${l.map((q,i)=>`<button data-do="p" data-v="${i}" aria-pressed="${i===U.look}"><span class="face" style="background:${q.skin};--h:${q.hair}"></span><span class="shirt" style="background:${q.top}"></span>${q.name}</button>`).join('')}</div>`,{p:v=>{U.look=+v;shut()}})},
    snd:()=>{U.sound=!U.sound;setSound(U.sound);noteSheet()},redo:()=>{hold=null;clearMoney();G=structuredClone(monthStart);U.parcel=-1;unstick();shut();say(`Back to the start of month ${G.month}.`)},
    new:()=>sheet('<h2>Start over?</h2><p>This clears your room, money and skills on this device.</p><div class="end"><button data-do="n">Keep my game</button><button class="hot" data-do="y">Start over</button></div>',{n:noteSheet,y:()=>{hold=null;clearMoney();G=newGame(Date.now()%1e9|0,'gaming',content);const snd=U.sound;U={...freshU(),sound:snd};monthStart=structuredClone(G);after=null;setView('walk');welcome()}})})};
 

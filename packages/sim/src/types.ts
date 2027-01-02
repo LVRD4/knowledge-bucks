@@ -80,6 +80,10 @@ export interface Content {
 
 export interface Placed { item: string; x: number; z: number; r: number }
 export interface Evidence { skill: SkillId; situation: string; good: boolean; month: number }
+/** How a skill is going, for a grown-up. `later` has not come up yet, and `talk` went wrong most of the last few times. */
+export type SkillGroup = "talk" | "practicing" | "learned" | "later";
+/** `missed` is what went wrong in the last few times, newest first. */
+export interface SkillReport { skill: SkillId; group: SkillGroup; good: number; seen: number; missed: { situation: string; month: number }[] }
 export interface BillLine { label: string; amount: number; kind?: MoneyKind }
 export interface Report {
   month: number; earned: number; spent: number; bills: number; short: number;
